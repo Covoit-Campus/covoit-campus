@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'keycloak' => [
+        'base_url' => env('KEYCLOAK_BASE_URL', 'http://keycloak:8080'),
+        'public_url' => env('KEYCLOAK_PUBLIC_URL', 'http://localhost:8080'),
+        'realms' => env('KEYCLOAK_REALM', 'covoitcampus'),
+        'client_id' => env('KEYCLOAK_CLIENT_ID'),
+        'client_secret' => env('KEYCLOAK_CLIENT_SECRET'),
+        'redirect' => env('KEYCLOAK_REDIRECT_URI'),
+    ],
+
 ];
