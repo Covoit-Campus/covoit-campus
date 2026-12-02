@@ -3,7 +3,7 @@ services:
     build: ./docker/php
     container_name: covoit-app
     ports:
-      - "8000:80"            # API + module analytique : http://localhost:8000
+      - "8000:80"            # api : http://localhost:8000
     volumes:
       - ./backend:/var/www/html
     depends_on:
@@ -19,19 +19,54 @@ services:
       MYSQL_PASSWORD: covoit
       MYSQL_ROOT_PASSWORD: root
     ports:
-      - "3307:3306"          # 3307 pour ne pas gêner un MySQL/XAMPP déjà installé
+      - "3307:3306"          # 3307 si on a deja xampp
     volumes:
       - db-data:/var/lib/mysql
+      # script qui cree la bdd keycloak (que si le volume est vide)
+      - ./docker/mysql:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
       interval: 5s
       retries: 20
 
+  # keycloak : http://localhost:8080
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: covoit-keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_DB: mysql
+      KC_DB_URL: jdbc:mysql://db:3306/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      # mettre l'ip du pc dans le .env pour tester sur un vrai tel
+      KC_HOSTNAME: ${KEYCLOAK_HOSTNAME:-http://localhost:8080}
+      # l'api passe par http://keycloak:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # variables utilisees dans realm-export.json
+      KC_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?il manque KEYCLOAK_CLIENT_SECRET dans le .env}
+      KC_SMTP_HOST: ${KC_SMTP_HOST:-mailpit}
+      KC_SMTP_PORT: ${KC_SMTP_PORT:-1025}
+      KC_SMTP_SSL: ${KC_SMTP_SSL:-false}
+      KC_SMTP_AUTH: ${KC_SMTP_AUTH:-false}
+      KC_SMTP_USER: ${KC_SMTP_USER:-}
+      KC_SMTP_PASSWORD: ${KC_SMTP_PASSWORD:-}
+      KC_SMTP_FROM: ${KC_SMTP_FROM:-no-reply@covoitcampus.local}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./docker/keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
   phpmyadmin:
     image: phpmyadmin
     container_name: covoit-pma
     ports:
-      - "8080:80"            # http://localhost:8080
+      - "8081:80"            # phpmyadmin : http://localhost:8081
     environment:
       PMA_HOST: db
     depends_on:
@@ -41,7 +76,7 @@ services:
     image: axllent/mailpit
     container_name: covoit-mail
     ports:
-      - "8025:8025"          # boîte mail de test : http://localhost:8025
+      - "8025:8025"          # mails de test : http://localhost:8025
 
 volumes:
   db-data:
