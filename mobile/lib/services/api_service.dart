@@ -11,7 +11,7 @@ const apiBaseUrl = String.fromEnvironment(
 
 class ApiService {
   Future<String> ping() async {
-    final response = await http.get(Uri.parse('$apiBaseUrl/ping'));
+    final response = await http.get(Uri.parse('$apiBaseUrl/v1/health'));
     if (response.statusCode != 200) {
       throw Exception('Erreur ${response.statusCode}');
     }
