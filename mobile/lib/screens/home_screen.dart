@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../router/app_router.dart';
 import '../view_models/auth_view_model.dart';
 
 /// Accueil (route privée : membres connectés uniquement).
@@ -16,6 +18,11 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text("Covoit'Campus"),
         actions: [
+          IconButton(
+            tooltip: "Découvrir Covoit'Campus",
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => context.push(AppRoutes.onboarding),
+          ),
           IconButton(
             tooltip: 'Se déconnecter',
             icon: const Icon(Icons.logout),

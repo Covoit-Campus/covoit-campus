@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../router/app_router.dart';
+import '../../theme/app_logo.dart';
+import '../../view_models/onboarding_view_model.dart';
+import 'connexion_requise_sheet.dart';
+import 'onboarding_pages.dart';
+import 'onboarding_widgets.dart';
+
+/// Présentation du service (US01) : carrousel de 4 écrans d'accueil,
+/// bouton « Passer », points de pagination et bouton « Continuer ».
+///
+/// Toute la logique (page courante, indicateur « déjà vue ») est dans
+/// [OnboardingViewModel] ; cet écran ne fait qu'afficher et naviguer.
+class OnboardingScreen extends StatefulWidget {
+  const OnboardingScreen({super.key});
+
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  static const _animation = Duration(milliseconds: 300);
+
+  final _pageController = PageController();
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<OnboardingViewModel>().demarrer();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  /// Fin de la présentation : direction l'écran de connexion
+  /// (le router renvoie à l'accueil un membre déjà connecté).
+  Future<void> _allerALaConnexion() async {
+    await context.read<OnboardingViewModel>().terminer();
+    if (mounted) context.go(AppRoutes.login);
+  }
+
+  Future<void> _continuer() async {
+    final viewModel = context.read<OnboardingViewModel>();
+    final termine = await viewModel.continuer();
+    if (!mounted) return;
+    if (termine) {
+      context.go(AppRoutes.login);
+    } else {
+      await _pageController.animateToPage(
+        viewModel.pageCourante,
+        duration: _animation,
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  Future<void> _ouvrirTrajet() async {
+    final seConnecter = await ConnexionRequiseSheet.afficher(context);
+    if (seConnecter) await _allerALaConnexion();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final viewModel = context.watch<OnboardingViewModel>();
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Toute la largeur : « Passer » à droite, logo centré.
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const AppLogo(taille: 28),
+                  Positioned(
+                    right: 8,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: _allerALaConnexion,
+                      child: const Text('Passer'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: PageView(
+                controller: _pageController,
+                onPageChanged: viewModel.changerPage,
+                children: [
+                  const AccueilObjectifPage(),
+                  const AccueilPourquoiPage(),
+                  AccueilDestinationPage(onTrajet: _ouvrirTrajet),
+                  const AccueilReglesPage(),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            PaginationDots(
+              nombre: OnboardingViewModel.nombrePages,
+              pageCourante: viewModel.pageCourante,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+              child: FilledButton(
+                onPressed: _continuer,
+                child: const Text('Continuer'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
