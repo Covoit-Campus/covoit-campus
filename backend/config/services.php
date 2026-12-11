@@ -42,6 +42,8 @@ return [
         'client_id' => env('KEYCLOAK_CLIENT_ID'),
         'client_secret' => env('KEYCLOAK_CLIENT_SECRET'),
         'redirect' => env('KEYCLOAK_REDIRECT_URI'),
+        // deep link de l'appli ou on revient apres la connexion
+        'app_redirect' => env('KEYCLOAK_APP_REDIRECT', 'covoitcampus://auth'),
     ],
 
 ];
