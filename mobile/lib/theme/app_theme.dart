@@ -4,7 +4,7 @@ import 'app_colors.dart';
 
 /// Thème global de l'application (CGT V2, partie 11).
 abstract final class AppTheme {
-  /// Rayon des coins arrondis (boutons, champs, cartes).
+  /// Rayon des coins arrondis (boutons, champs, cartes, messages).
   static const double radius = 12;
 
   static ThemeData get light {
@@ -80,11 +80,18 @@ abstract final class AppTheme {
         filled: true,
         fillColor: AppColors.white,
         hintStyle: const TextStyle(color: AppColors.textSecondary),
+        errorStyle: const TextStyle(color: AppColors.error),
         border: inputBorder(AppColors.border),
         enabledBorder: inputBorder(AppColors.border),
         focusedBorder: inputBorder(AppColors.primary, width: 2),
         errorBorder: inputBorder(AppColors.error),
         focusedErrorBorder: inputBorder(AppColors.error, width: 2),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.textPrimary,
+        contentTextStyle: const TextStyle(color: AppColors.white),
+        shape: roundedShape,
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.border,
