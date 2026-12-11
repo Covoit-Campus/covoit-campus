@@ -1,20 +1,35 @@
 import 'package:flutter/material.dart';
 
+import 'services/api_client.dart';
 import 'services/api_service.dart';
+import 'services/token_storage.dart';
+import 'theme/app_theme.dart';
 
-void main() => runApp(const CovoitCampusApp());
+void main() {
+  final apiClient = ApiClient(tokenStorage: TokenStorage());
+  runApp(CovoitCampusApp(apiService: ApiService(apiClient)));
+}
 
 class CovoitCampusApp extends StatelessWidget {
-  const CovoitCampusApp({super.key});
+  const CovoitCampusApp({super.key, required this.apiService});
+
+  final ApiService apiService;
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(home: PingPage());
+    return MaterialApp(
+      title: "Covoit'Campus",
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      home: PingPage(apiService: apiService),
+    );
   }
 }
 
 class PingPage extends StatelessWidget {
-  const PingPage({super.key});
+  const PingPage({super.key, required this.apiService});
+
+  final ApiService apiService;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +37,7 @@ class PingPage extends StatelessWidget {
       appBar: AppBar(title: const Text("Covoit'Campus")),
       body: Center(
         child: FutureBuilder<String>(
-          future: ApiService().ping(),
+          future: apiService.ping(),
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
               return const CircularProgressIndicator();
