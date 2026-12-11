@@ -1,17 +1,73 @@
-# covoit_campus
+# Covoit'Campus
 
-A new Flutter project.
+Application de covoiturage universitaire – SAE BUT Informatique, IUT de Bayonne.
 
-## Getting Started
+## Prérequis
 
-This project is a starting point for a Flutter application.
+- Docker Desktop (lancé)
+- Flutter 3.47 + Android Studio (émulateur)
+- Git
 
-A few resources to get you started if this is your first Flutter project:
+## Démarrage rapide
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Back-end (à la racine) :
+```powershell
+Copy-Item .env.example .env
+Copy-Item backend/.env.example backend/.env
+```
+Mettre la même valeur dans `KEYCLOAK_CLIENT_SECRET` dans les deux `.env` (n'importe quelle longue chaîne), puis :
+```powershell
+docker compose up -d --build
+docker compose exec app composer install
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate
+```
+Le premier démarrage de Keycloak prend 1 à 2 minutes.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+| Service | Adresse |
+|---|---|
+| API | http://localhost:8000/api/v1/health |
+| Keycloak | http://localhost:8080 (admin / admin) |
+| phpMyAdmin | http://localhost:8081 (root / root) |
+| Mails de test (Mailpit) | http://localhost:8025 |
+
+Pour tester l'API sans passer par Keycloak (en local seulement) :
+```powershell
+curl -X POST http://localhost:8000/api/v1/dev/login
+```
+La réponse contient un jeton à mettre dans l'en-tête `Authorization: Bearer <jeton>`.
+
+Mobile (dans mobile/) :
+```powershell
+flutter pub get
+flutter run
+```
+Sur l'émulateur Android, l'API est sur `http://10.0.2.2:8000`. Sur un vrai téléphone :
+`flutter run --dart-define=API_BASE_URL=http://<IP du PC>:8000/api`
+
+## Avant de pousser
+
+```powershell
+docker compose exec app php artisan test
+docker compose exec app vendor/bin/pint
+docker compose exec app vendor/bin/phpstan analyse --memory-limit=1G
+```
+Dans mobile/ : `dart format .`, `flutter analyze` et `flutter test`.
+
+## Format des erreurs de l'API
+
+Toutes les erreurs renvoient du JSON avec un message :
+```json
+{ "message": "Ressource introuvable." }
+```
+Pour les erreurs de saisie (422), le détail est donné champ par champ :
+```json
+{ "message": "Les données envoyées sont invalides.", "errors": { "places": ["..."] } }
+```
+
+## Règles de l'équipe
+
+- On ne pousse jamais directement sur `develop` ni `main`.
+- Une tâche Trello = une branche `feature/<n° carte>-<sujet>` (ex. `feature/ts04-docker-ci`).
+- Commits : `type(portée): description` (ex. `feat(back): ajouter la réservation`).
+- Une Pull Request vers `develop`, relue par un coéquipier, CI verte, puis **Squash and merge**.
