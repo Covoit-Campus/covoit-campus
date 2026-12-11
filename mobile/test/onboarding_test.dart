@@ -83,7 +83,7 @@ void main() {
       // Accueil 3 : un trajet ouvre la modale, « Plus tard » la referme.
       expect(find.text(titres[2]), findsOneWidget);
       expect(find.text('LM'), findsOneWidget); // avatar à initiales
-      await toucher(tester, 'Anglet → Montaury');
+      await toucher(tester, 'Montaury');
       expect(find.text('Connectez-vous pour voir ce trajet'), findsOneWidget);
       await toucher(tester, 'Plus tard');
       expect(find.text('Connectez-vous pour voir ce trajet'), findsNothing);
@@ -92,7 +92,7 @@ void main() {
 
       // Accueil 4 : « Continuer » termine la présentation.
       expect(find.text(titres[3]), findsOneWidget);
-      expect(find.text('Les règles de la communauté'), findsOneWidget);
+      expect(find.text('Le vrai problème du quotidien'), findsOneWidget);
       expect(await onboardingVu(), isNull);
       await toucher(tester, 'Continuer');
 
@@ -106,7 +106,7 @@ void main() {
     await toucher(tester, 'Continuer');
     await toucher(tester, 'Continuer');
 
-    await toucher(tester, 'IUT de Bayonne → Biarritz');
+    await toucher(tester, 'Biarritz');
     await toucher(tester, 'Se connecter avec mon e-mail universitaire');
 
     expect(find.text(boutonConnexionDev), findsOneWidget);
@@ -177,7 +177,7 @@ void main() {
       await verifierGuidelines();
       if (page == 2) {
         // Modale de connexion requise, ouverte depuis l'accueil 3.
-        await toucher(tester, 'Anglet → Montaury');
+        await toucher(tester, 'Montaury');
         await verifierGuidelines();
         await toucher(tester, 'Plus tard');
       }

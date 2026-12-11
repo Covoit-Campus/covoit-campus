@@ -27,12 +27,12 @@ class PaginationDots extends StatelessWidget {
           for (var i = 0; i < nombre; i++)
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: i == pageCourante ? 20 : 6,
-              height: 6,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: i == pageCourante ? 24 : 8,
+              height: 8,
               decoration: BoxDecoration(
                 color: i == pageCourante ? AppColors.primary : AppColors.border,
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(4),
               ),
             ),
         ],
@@ -71,8 +71,9 @@ class TitreOnboarding extends StatelessWidget {
           ],
         ),
         textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.headlineSmall
-            ?.copyWith(fontWeight: FontWeight.bold),
+        // 18 sp comme sur la maquette (titleLarge = 22 sp, trop grand).
+        style: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontSize: 18, fontWeight: FontWeight.bold, height: 1.25),
       ),
     );
   }
@@ -86,84 +87,115 @@ class IllustrationOnboarding extends StatelessWidget {
     super.key,
     required this.asset,
     required this.description,
-    this.ratio = 3 / 2,
   });
 
   final String asset;
   final String description;
 
-  /// Rapport largeur / hauteur de l'image affichée.
-  final double ratio;
-
   @override
   Widget build(BuildContext context) {
+    // Décodage à la largeur de l'écran (en pixels) : moins de mémoire
+    // (éco-conception) sans flou sur le texte des illustrations.
+    final largeurPixels =
+        MediaQuery.sizeOf(context).width *
+        MediaQuery.devicePixelRatioOf(context);
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppTheme.radius),
       child: AspectRatio(
-        aspectRatio: ratio,
+        // Format des illustrations fournies (16:9) : rien n'est rogné.
+        aspectRatio: 16 / 9,
         child: Image.asset(
           asset,
           fit: BoxFit.cover,
           semanticLabel: description,
-          // Décodage à la taille affichée : moins de mémoire (éco-conception).
-          cacheWidth: 600,
+          cacheWidth: largeurPixels.round(),
         ),
       ),
     );
   }
 }
 
-/// Atout du service : icône, titre et courte précision (accueil 1 et 2).
-class AtoutItem extends StatelessWidget {
-  /// [carte] : affiché dans une carte (accueil 2) ou à plat (accueil 1).
-  const AtoutItem({
-    super.key,
-    required this.icone,
-    required this.titre,
-    required this.precision,
-    this.carte = false,
-  });
+/// Atout du service sur l'accueil 1 : titre vert et courte précision.
+class AtoutTexte extends StatelessWidget {
+  const AtoutTexte({super.key, required this.titre, required this.precision});
 
-  final IconData icone;
   final String titre;
   final String precision;
-  final bool carte;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final contenu = MergeSemantics(
+    return MergeSemantics(
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icone, color: AppColors.primary, size: 24),
-          const SizedBox(height: 6),
           Text(
             titre,
-            textAlign: TextAlign.center,
-            style: textTheme.titleSmall?.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.bold,
-            ),
+            style: textTheme.titleMedium?.copyWith(color: AppColors.primary),
           ),
           const SizedBox(height: 2),
           Text(
             precision,
-            textAlign: TextAlign.center,
-            style: textTheme.bodySmall?.copyWith(
+            style: textTheme.labelSmall?.copyWith(
               color: AppColors.textSecondary,
+              fontWeight: FontWeight.w400,
             ),
           ),
         ],
       ),
     );
+  }
+}
 
-    if (!carte) return contenu;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-        child: contenu,
+/// Carte d'un atout du service sur l'accueil 2 : icône, titre, précision.
+class AtoutCarte extends StatelessWidget {
+  const AtoutCarte({
+    super.key,
+    required this.icone,
+    required this.titre,
+    required this.precision,
+  });
+
+  final IconData icone;
+  final String titre;
+  final String precision;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: AppColors.white,
+              child: Icon(icone, size: 18, color: AppColors.textPrimary),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              titre,
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              precision,
+              style: textTheme.labelSmall?.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

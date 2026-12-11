@@ -45,6 +45,7 @@ class ConnexionRequiseSheet extends StatelessWidget {
                 'Connectez-vous pour voir ce trajet',
                 textAlign: TextAlign.center,
                 style: textTheme.titleLarge?.copyWith(
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -64,10 +65,11 @@ class ConnexionRequiseSheet extends StatelessWidget {
               onPressed: () => Navigator.of(context).pop(true),
               child: const Text('Se connecter avec mon e-mail universitaire'),
             ),
-            const SizedBox(height: 8),
-            TextButton(
-              style: TextButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.textPrimary,
+                side: const BorderSide(color: AppColors.border),
               ),
               onPressed: () => Navigator.of(context).pop(false),
               child: const Text('Plus tard'),

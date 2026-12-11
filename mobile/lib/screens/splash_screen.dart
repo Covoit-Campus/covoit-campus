@@ -17,19 +17,12 @@ class SplashScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const AppLogo(taille: 72, vertical: true),
-              const SizedBox(height: 16),
+              const AppLogo(taille: 88, vertical: true),
+              const SizedBox(height: 24),
               Text(
                 'Partagez vos trajets vers le campus',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 32),
-              const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                style: Theme.of(context).textTheme.bodyLarge,
               ),
             ],
           ),

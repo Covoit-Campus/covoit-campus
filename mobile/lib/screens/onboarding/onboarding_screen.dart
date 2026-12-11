@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../router/app_router.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/app_logo.dart';
 import '../../view_models/onboarding_view_model.dart';
 import 'connexion_requise_sheet.dart';
@@ -70,6 +71,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final viewModel = context.watch<OnboardingViewModel>();
 
     return Scaffold(
+      backgroundColor: AppColors.white,
       body: SafeArea(
         child: Column(
           children: [
@@ -80,11 +82,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  const AppLogo(taille: 28),
+                  const AppLogo(taille: 24),
                   Positioned(
                     right: 8,
                     child: TextButton(
+                      // Discret : absent de la maquette, demandé par la carte.
                       style: TextButton.styleFrom(
+                        foregroundColor: AppColors.textSecondary,
                         minimumSize: const Size(48, 48),
                       ),
                       onPressed: _allerALaConnexion,
@@ -102,17 +106,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   const AccueilObjectifPage(),
                   const AccueilPourquoiPage(),
                   AccueilDestinationPage(onTrajet: _ouvrirTrajet),
-                  const AccueilReglesPage(),
+                  const AccueilPlacePage(),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             PaginationDots(
               nombre: OnboardingViewModel.nombrePages,
               pageCourante: viewModel.pageCourante,
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
               child: FilledButton(
                 onPressed: _continuer,
                 child: const Text('Continuer'),

@@ -47,7 +47,7 @@ class AppLogo extends StatelessWidget {
       style: TextStyle(
         color: AppColors.textPrimary,
         fontWeight: FontWeight.bold,
-        fontSize: vertical ? taille * 0.42 : taille * 0.55,
+        fontSize: vertical ? taille * 0.38 : taille * 0.62,
       ),
     );
 
