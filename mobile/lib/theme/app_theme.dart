@@ -25,6 +25,11 @@ abstract final class AppTheme {
 
     final base = ThemeData(useMaterial3: true, colorScheme: colorScheme);
 
+    // Texte des boutons en gras (maquettes Figma).
+    final boutonTexte = base.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
+
     final roundedShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
     );
@@ -63,6 +68,7 @@ abstract final class AppTheme {
           foregroundColor: AppColors.white,
           minimumSize: const Size.fromHeight(48),
           shape: roundedShape,
+          textStyle: boutonTexte,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -71,6 +77,7 @@ abstract final class AppTheme {
           side: const BorderSide(color: AppColors.primary),
           minimumSize: const Size.fromHeight(48),
           shape: roundedShape,
+          textStyle: boutonTexte,
         ),
       ),
       textButtonTheme: TextButtonThemeData(

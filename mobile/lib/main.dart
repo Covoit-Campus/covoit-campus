@@ -6,11 +6,13 @@ import 'router/app_router.dart';
 import 'services/api_client.dart';
 import 'services/api_service.dart';
 import 'services/auth_service.dart';
+import 'services/onboarding_storage.dart';
 import 'services/token_storage.dart';
 import 'theme/app_theme.dart';
 import 'view_models/auth_view_model.dart';
+import 'view_models/onboarding_view_model.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final tokenStorage = TokenStorage();
@@ -20,7 +22,18 @@ void main() {
     apiClient,
   )..init();
 
-  runApp(CovoitCampusApp(apiClient: apiClient, authViewModel: authViewModel));
+  // Lu avant le premier écran : le router sait tout de suite s'il faut
+  // afficher la présentation (premier lancement).
+  final onboardingViewModel = OnboardingViewModel(OnboardingStorage());
+  await onboardingViewModel.init();
+
+  runApp(
+    CovoitCampusApp(
+      apiClient: apiClient,
+      authViewModel: authViewModel,
+      onboardingViewModel: onboardingViewModel,
+    ),
+  );
 }
 
 class CovoitCampusApp extends StatefulWidget {
@@ -28,10 +41,12 @@ class CovoitCampusApp extends StatefulWidget {
     super.key,
     required this.apiClient,
     required this.authViewModel,
+    required this.onboardingViewModel,
   });
 
   final ApiClient apiClient;
   final AuthViewModel authViewModel;
+  final OnboardingViewModel onboardingViewModel;
 
   @override
   State<CovoitCampusApp> createState() => _CovoitCampusAppState();
@@ -39,7 +54,10 @@ class CovoitCampusApp extends StatefulWidget {
 
 class _CovoitCampusAppState extends State<CovoitCampusApp> {
   // Créé une seule fois (pas à chaque reconstruction).
-  late final GoRouter _router = createRouter(widget.authViewModel);
+  late final GoRouter _router = createRouter(
+    widget.authViewModel,
+    widget.onboardingViewModel,
+  );
 
   @override
   void dispose() {
@@ -55,6 +73,9 @@ class _CovoitCampusAppState extends State<CovoitCampusApp> {
         Provider<ApiService>(create: (_) => ApiService(widget.apiClient)),
         ChangeNotifierProvider<AuthViewModel>.value(
           value: widget.authViewModel,
+        ),
+        ChangeNotifierProvider<OnboardingViewModel>.value(
+          value: widget.onboardingViewModel,
         ),
       ],
       child: MaterialApp.router(

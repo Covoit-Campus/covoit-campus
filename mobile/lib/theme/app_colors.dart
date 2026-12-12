@@ -10,5 +10,7 @@ abstract final class AppColors {
   static const textSecondary = Color(0xFF64748B); // Texte secondaire
   static const border = Color(0xFFE2E8F0); // Bordures
   static const error = Color(0xFFDC2626); // Erreur
+  static const accent = Color(0xFFF59E0B); // Étoiles de note (maquettes)
+  static const accentLight = Color(0xFFFEF3C7); // Badge « CO2 évité »
   static const white = Color(0xFFFFFFFF);
 }

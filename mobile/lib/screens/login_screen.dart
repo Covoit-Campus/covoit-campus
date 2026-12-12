@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../router/app_router.dart';
 import '../services/api_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_messages.dart';
@@ -54,7 +56,15 @@ class LoginScreen extends StatelessWidget {
                       )
                     : const Text('Se connecter (mode dev)'),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 8),
+              TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: () => context.push(AppRoutes.onboarding),
+                child: const Text('Découvrir le service'),
+              ),
+              const SizedBox(height: 16),
               const _ApiStatus(),
             ],
           ),
