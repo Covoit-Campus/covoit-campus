@@ -1,53 +1,28 @@
-import 'dart:convert';
-
 import 'package:covoit_campus/main.dart';
 import 'package:covoit_campus/services/api_client.dart';
 import 'package:covoit_campus/services/auth_service.dart';
+import 'package:covoit_campus/services/onboarding_storage.dart';
 import 'package:covoit_campus/services/token_storage.dart';
 import 'package:covoit_campus/view_models/auth_view_model.dart';
+import 'package:covoit_campus/view_models/onboarding_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Faux backend qui répond aux 3 routes utilisées par l'application.
-MockClient fauxBackend() {
-  const utilisateur = {
-    'nom': 'TEST',
-    'prenom': 'Utilisateur',
-    'email': 'test@etud.univ-pau.fr',
-  };
-  return MockClient((request) async {
-    switch (request.url.path) {
-      case '/api/v1/health':
-        return http.Response('{"status":"ok"}', 200);
-      case '/api/v1/dev/login':
-        return http.Response(
-          jsonEncode({
-            'token': 'abc',
-            'utilisateur': {'id': 1, ...utilisateur},
-          }),
-          200,
-        );
-      case '/api/v1/user':
-        return http.Response(
-          jsonEncode({'id_utilisateur': 1, ...utilisateur}),
-          200,
-        );
-      default:
-        return http.Response('', 404);
-    }
-  });
-}
+import 'helpers/faux_backend.dart';
 
 void main() {
   late TokenStorage tokenStorage;
   late ApiClient apiClient;
   late AuthViewModel auth;
+  late OnboardingViewModel onboarding;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    // Présentation déjà vue : ces tests portent sur la connexion.
+    SharedPreferences.setMockInitialValues({OnboardingStorage.cle: true});
+    onboarding = OnboardingViewModel(OnboardingStorage());
     tokenStorage = TokenStorage();
     apiClient = ApiClient(
       tokenStorage: tokenStorage,
@@ -58,8 +33,13 @@ void main() {
 
   Future<void> lancerApp(WidgetTester tester) async {
     await auth.init();
+    await onboarding.init();
     await tester.pumpWidget(
-      CovoitCampusApp(apiClient: apiClient, authViewModel: auth),
+      CovoitCampusApp(
+        apiClient: apiClient,
+        authViewModel: auth,
+        onboardingViewModel: onboarding,
+      ),
     );
     await tester.pumpAndSettle();
   }
