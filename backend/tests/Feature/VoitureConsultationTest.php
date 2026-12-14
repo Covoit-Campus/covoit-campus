@@ -54,8 +54,9 @@ class VoitureConsultationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.marque', 'Peugeot')
             ->assertJsonPath('data.peut_modifier', false)
-            // l'identifiant interne du proprietaire ne sort pas
-            ->assertJsonMissingPath('data.id_conducteur');
+            // ni l'identifiant interne du proprietaire ni la plaque ne sortent
+            ->assertJsonMissingPath('data.id_conducteur')
+            ->assertJsonMissingPath('data.plaque_immatriculation');
     }
 
     public function test_la_plaque_en_minuscules_est_retrouvee(): void
