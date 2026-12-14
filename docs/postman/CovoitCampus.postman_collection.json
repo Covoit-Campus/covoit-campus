@@ -150,6 +150,43 @@
               }
             }
           ]
+        },
+        {
+          "name": "Se déconnecter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// le jeton ne marche plus, on le vide",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', '');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Supprime le jeton de cet appareil. Renvoie keycloak_logout_url, a ouvrir dans le navigateur pour fermer aussi la session Keycloak."
+          }
         }
       ]
     },

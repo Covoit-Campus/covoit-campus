@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Socialite\KeycloakProvider;
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -33,6 +36,11 @@ class AppServiceProvider extends ServiceProvider
         // routes de connexion : 10 appels par minute et par adresse ip, 429 au dela
         RateLimiter::for('authentification', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
+        });
+
+        // doc scramble : les routes demandent le jeton sanctum (bouton "Authorize" sur /docs/api)
+        Scramble::configure()->withDocumentTransformers(function (OpenApi $openApi) {
+            $openApi->secure(SecurityScheme::http('bearer'));
         });
     }
 }

@@ -19,6 +19,11 @@ class HomeScreen extends StatelessWidget {
         title: const Text("Covoit'Campus"),
         actions: [
           IconButton(
+            tooltip: 'Mon profil',
+            icon: const Icon(Icons.person_outline),
+            onPressed: () => context.push(AppRoutes.profil),
+          ),
+          IconButton(
             tooltip: "Découvrir Covoit'Campus",
             icon: const Icon(Icons.info_outline),
             onPressed: () => context.push(AppRoutes.onboarding),
