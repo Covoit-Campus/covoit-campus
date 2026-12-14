@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EchangeCodeRequest;
+use App\Models\Utilisateur;
 use App\Services\ConnexionKeycloak;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class AuthController extends Controller
 {
@@ -47,6 +49,29 @@ class AuthController extends Controller
             'type' => 'Bearer',
             'expire_le' => $expireLe?->toIso8601String(),
             'role' => $utilisateur->role_utilisateur,
+        ]);
+    }
+
+    /**
+     * Se deconnecter.
+     *
+     * Supprime le jeton de cet appareil (les autres telephones du membre restent connectes).
+     * Renvoie aussi l'adresse de deconnexion de Keycloak : l'appli l'ouvre dans le navigateur integre
+     * pour fermer la session Keycloak, sinon la prochaine connexion se ferait sans mot de passe.
+     *
+     * 401 sans jeton valide.
+     */
+    public function logout(Request $request, ConnexionKeycloak $connexion): JsonResponse
+    {
+        /** @var Utilisateur $utilisateur */
+        $utilisateur = $request->user();
+
+        // seulement le jeton envoye avec cette requete
+        $utilisateur->currentAccessToken()->delete();
+
+        return response()->json([
+            'message' => 'Vous êtes déconnecté.',
+            'keycloak_logout_url' => $connexion->adresseDeconnexionKeycloak(),
         ]);
     }
 }
