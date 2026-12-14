@@ -39,6 +39,15 @@ class ProfilViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Après « Modifier mes informations » (TS15) : affiche le profil
+  /// renvoyé par PATCH /me, sans nouvel appel au serveur.
+  void remplacer(Profil profil) {
+    _profil = profil;
+    _etat = ProfilEtat.succes;
+    _messageErreur = null;
+    notifyListeners();
+  }
+
   /// E1 : bouton « Réessayer » de l'état d'erreur.
   Future<void> reessayer() => charger();
 }

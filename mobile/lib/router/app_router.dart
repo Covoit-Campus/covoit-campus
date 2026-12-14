@@ -12,6 +12,9 @@ import '../services/profil_service.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/onboarding_view_model.dart';
 import '../view_models/profil_view_model.dart';
+import '../models/profil.dart';
+import '../screens/modifier_profil_screen.dart';
+import '../view_models/modifier_profil_view_model.dart';
 
 /// Chemins de l'application.
 abstract final class AppRoutes {
@@ -99,7 +102,20 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
           child: const ProfilScreen(),
         ),
       ),
-      aVenir(AppRoutes.modifierProfil, 'Modifier le profil', 'TS15'),
+      // Formulaire de modification (TS15). Le profil à modifier est passé
+      // par « extra » depuis l'écran Profil ; sans lui, retour au profil.
+      GoRoute(
+        path: AppRoutes.modifierProfil,
+        redirect: (context, state) =>
+            state.extra is Profil ? null : AppRoutes.profil,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => ModifierProfilViewModel(
+            ProfilService(context.read<ApiClient>()),
+            state.extra! as Profil,
+          ),
+          child: const ModifierProfilScreen(),
+        ),
+      ),
       aVenir(AppRoutes.devenirConducteur, 'Devenir conducteur', 'TS17'),
       aVenir(AppRoutes.vehicule, 'Mon véhicule', 'TS19'),
       aVenir(AppRoutes.avis, 'Mes avis', 'à planifier'),

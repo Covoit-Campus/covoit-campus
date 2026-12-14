@@ -25,7 +25,8 @@ class ProfilScreen extends StatelessWidget {
           PopupMenuButton<String>(
             tooltip: "Plus d'options",
             icon: const Icon(Icons.more_horiz),
-            onSelected: (_) => context.push(AppRoutes.modifierProfil),
+            enabled: vm.profil != null,
+            onSelected: (_) => _modifier(context, vm),
             itemBuilder: (context) => const [
               PopupMenuItem(
                 value: 'modifier',
@@ -50,6 +51,20 @@ class ProfilScreen extends StatelessWidget {
       },
     );
   }
+}
+
+/// Ouvre « Modifier le profil » (TS15) puis, au retour, affiche le profil
+/// mis à jour et le message de confirmation (maquette 16).
+Future<void> _modifier(BuildContext context, ProfilViewModel vm) async {
+  final profil = vm.profil;
+  if (profil == null) return;
+  final misAJour = await context.push<Profil>(
+    AppRoutes.modifierProfil,
+    extra: profil,
+  );
+  if (misAJour == null || !context.mounted) return;
+  vm.remplacer(misAJour);
+  AppSnackBar.succes(context, 'Vos informations ont bien été mises à jour.');
 }
 
 /// État d'erreur avec « Réessayer » (E1).
