@@ -19,9 +19,13 @@ class VoitureResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        // vrai pour le proprietaire : l'appli affiche alors modifier et supprimer (VoiturePolicy)
+        $proprietaire = (bool) $request->user()?->can('update', $this->resource);
+
         // id_conducteur n'est pas renvoye, on sait deja a qui est la voiture
         return [
-            'plaque_immatriculation' => $this->plaque_immatriculation,
+            // la plaque n'est donnee qu'au proprietaire, un autre membre n'en a pas besoin
+            'plaque_immatriculation' => $this->when($proprietaire, $this->plaque_immatriculation),
             'marque' => $this->marque,
             'modele' => $this->modele,
             'annee' => $this->annee,
@@ -29,8 +33,7 @@ class VoitureResource extends JsonResource
             'nb_places' => $this->nb_places,
             'vignette_critair' => $this->vignette_critair,
             'photo_url_voiture' => $this->photo_url_voiture,
-            // vrai pour le proprietaire : l'appli affiche alors modifier et supprimer (VoiturePolicy)
-            'peut_modifier' => (bool) $request->user()?->can('update', $this->resource),
+            'peut_modifier' => $proprietaire,
         ];
     }
 }
