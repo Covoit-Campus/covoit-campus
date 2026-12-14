@@ -27,7 +27,13 @@ class FicheVehicule extends StatelessWidget {
     final lignes = <(String, String)>[
       if (vehicule.couleur != null) ('Couleur', vehicule.couleur!),
       if (vehicule.annee != null) ('Année', '${vehicule.annee}'),
-      ('Immatriculation', vehicule.plaqueImmatriculation),
+      // un autre membre ne voit qu'une partie de la plaque (maquette 112)
+      (
+        'Immatriculation',
+        peutModifier
+            ? vehicule.plaqueImmatriculation
+            : '${masquerPlaque(vehicule.plaqueImmatriculation)} (Partielle)',
+      ),
       if (vehicule.vignetteCritair != null)
         ("Crit'Air", 'Catégorie ${vehicule.vignetteCritair}'),
       if (vehicule.nbPlaces != null)
@@ -87,6 +93,17 @@ class FicheVehicule extends StatelessWidget {
   }
 
   static String _places(int n) => n > 1 ? '$n places' : '$n place';
+
+  /// AB-123-CD devient AB-•••-CD. Une plaque d'un autre format garde
+  /// seulement ses deux premiers et ses deux derniers caractères.
+  static String masquerPlaque(String plaque) {
+    final siv = RegExp(r'^([A-Z]{2})-\d{3}-([A-Z]{2})$').firstMatch(plaque);
+    if (siv != null) return '${siv[1]}-•••-${siv[2]}';
+    if (plaque.length <= 4) return '•' * plaque.length;
+    return '${plaque.substring(0, 2)}'
+        '${'•' * (plaque.length - 4)}'
+        '${plaque.substring(plaque.length - 2)}';
+  }
 }
 
 /// Photo du véhicule, ou une icône si le conducteur n'en a pas mis.
@@ -134,17 +151,17 @@ class _Ligne extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
+          Text(libelle, style: const TextStyle(color: AppColors.textSecondary)),
+          const SizedBox(width: 16),
+          // la valeur passe a la ligne au lieu de deborder (grande police)
           Expanded(
             child: Text(
-              libelle,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-          Text(
-            valeur,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w500,
+              valeur,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],

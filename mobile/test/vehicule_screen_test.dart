@@ -6,6 +6,7 @@ import 'package:covoit_campus/services/api_client.dart';
 import 'package:covoit_campus/services/vehicule_service.dart';
 import 'package:covoit_campus/theme/app_theme.dart';
 import 'package:covoit_campus/view_models/vehicule_view_model.dart';
+import 'package:covoit_campus/widgets/fiche_vehicule.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -93,6 +94,9 @@ void main() {
 
     expect(find.text('Véhicule'), findsOneWidget);
     expect(find.text('Peugeot 208'), findsOneWidget);
+    // plaque en partie masquée pour un autre membre
+    expect(find.text('AB-•••-CD (Partielle)'), findsOneWidget);
+    expect(find.text('AB-123-CD'), findsNothing);
     expect(find.text('Modifier mon véhicule'), findsNothing);
     expect(find.text('Supprimer le véhicule'), findsNothing);
   });
@@ -168,6 +172,12 @@ void main() {
       }).peutModifier,
       isFalse,
     );
+  });
+
+  test('masquage de la plaque', () {
+    expect(FicheVehicule.masquerPlaque('AB-123-CD'), 'AB-•••-CD');
+    expect(FicheVehicule.masquerPlaque('1234AB64'), '12••••64');
+    expect(FicheVehicule.masquerPlaque('ABC'), '•••');
   });
 
   test('le service appelle la bonne plaque', () async {
