@@ -48,6 +48,18 @@ flutter run
 Sur l'émulateur Android, l'API est sur `http://10.0.2.2:8000`. Sur un vrai téléphone :
 `flutter run --dart-define=API_BASE_URL=http://<IP du PC>:8000/api`
 
+### Tester la connexion Keycloak
+
+La page de connexion s'ouvre sur `http://localhost:8080`, qui désigne le téléphone et non le PC.
+Le plus simple, sur l'émulateur comme sur un téléphone branché en USB, est de rediriger les deux ports
+(à refaire à chaque branchement) :
+```powershell
+adb reverse tcp:8000 tcp:8000
+adb reverse tcp:8080 tcp:8080
+flutter run --dart-define=API_BASE_URL=http://localhost:8000/api
+```
+Le retour dans l'application se fait par le deep link `covoitcampus://auth`.
+
 ## Avant de pousser
 
 ```powershell
