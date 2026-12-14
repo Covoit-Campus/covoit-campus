@@ -5,7 +5,6 @@ import 'package:covoit_campus/services/onboarding_storage.dart';
 import 'package:covoit_campus/services/token_storage.dart';
 import 'package:covoit_campus/view_models/auth_view_model.dart';
 import 'package:covoit_campus/view_models/onboarding_view_model.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,14 +47,13 @@ void main() {
     await lancerApp(tester);
 
     expect(find.text('Se connecter (mode dev)'), findsOneWidget);
-    expect(find.text('API : ok'), findsOneWidget);
     expect(find.text('Bonjour Utilisateur'), findsNothing);
   });
 
   testWidgets("connexion puis accès à l'accueil privé", (tester) async {
     await lancerApp(tester);
 
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(find.text('Se connecter (mode dev)'));
     await tester.pumpAndSettle();
 
     expect(find.text('Bonjour Utilisateur'), findsOneWidget);

@@ -156,7 +156,8 @@ void main() {
     SharedPreferences.setMockInitialValues({OnboardingStorage.cle: true});
     await lancerApp(tester);
 
-    await toucher(tester, 'Découvrir le service');
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
 
     expect(find.text(titres[0]), findsOneWidget);
   });

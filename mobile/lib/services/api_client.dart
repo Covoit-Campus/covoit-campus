@@ -70,6 +70,27 @@ class ApiClient {
 
   Future<dynamic> delete(String path) => _send('DELETE', path);
 
+  /// Adresse d'une page web du backend (hors /api), ex. /auth/keycloak.
+  Uri urlWeb(String path) =>
+      Uri.parse('${_baseUrl.replaceFirst(RegExp(r'/api/?$'), '')}$path');
+
+  /// Appelle une page web sans jeton et sans suivre les redirections.
+  /// Lève une [ApiException] si le serveur est injoignable.
+  Future<http.Response> getPage(
+    Uri url, {
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    final request = http.Request('GET', url)..followRedirects = false;
+    try {
+      return await _http
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(timeout);
+    } on Exception {
+      throw ApiException(null, 'Impossible de joindre le serveur.');
+    }
+  }
+
   /// Formulaire multipart (envoi de fichiers, ex. photo de profil).
   Future<dynamic> multipart(
     String method,

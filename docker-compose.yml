@@ -58,6 +58,8 @@ services:
       - "8080:8080"
     volumes:
       - ./docker/keycloak:/opt/keycloak/data/import:ro
+      # pages de connexion aux couleurs de l'appli
+      - ./docker/keycloak-themes/covoitcampus:/opt/keycloak/themes/covoitcampus:ro
     depends_on:
       db:
         condition: service_healthy

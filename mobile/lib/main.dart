@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import 'router/app_router.dart';
 import 'services/api_client.dart';
-import 'services/api_service.dart';
 import 'services/auth_service.dart';
 import 'services/onboarding_storage.dart';
 import 'services/token_storage.dart';
@@ -70,7 +69,6 @@ class _CovoitCampusAppState extends State<CovoitCampusApp> {
     return MultiProvider(
       providers: [
         Provider<ApiClient>.value(value: widget.apiClient),
-        Provider<ApiService>(create: (_) => ApiService(widget.apiClient)),
         ChangeNotifierProvider<AuthViewModel>.value(
           value: widget.authViewModel,
         ),

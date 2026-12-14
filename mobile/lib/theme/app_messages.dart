@@ -25,7 +25,8 @@ class ErrorMessage extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(color: AppColors.error),
+              // Texte foncé : le rouge sur ce fond rose n'atteint pas 4,5:1.
+              style: const TextStyle(color: AppColors.textPrimary),
             ),
           ),
         ],

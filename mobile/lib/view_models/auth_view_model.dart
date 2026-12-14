@@ -37,13 +37,38 @@ class AuthViewModel extends ChangeNotifier {
       _utilisateur = await _authService.fetchCurrentUser();
       _status = AuthStatus.connecte;
       notifyListeners();
-    } on ApiException {
+    } on ApiException catch (e) {
+      // 403 : compte suspendu ou banni, le backend a révoqué le jeton.
+      if (e.statusCode == 403) await _authService.logout();
       // 401 : jeton déjà effacé par ApiClient.
       // Serveur injoignable : jeton gardé, on réessaiera au prochain lancement.
       _setDeconnecte();
     }
   }
 
+  /// Connexion par Keycloak. Lève une [ConnexionException] en cas d'échec.
+  ///
+  /// [abandonnee] est consulté à la fin : si l'utilisateur a quitté l'écran
+  /// entre-temps, la session obtenue est refermée. [inscription] ouvre la
+  /// création de compte.
+  Future<void> connecter({
+    required bool Function() abandonnee,
+    bool inscription = false,
+  }) async {
+    final utilisateur = await _authService.connecterAvecKeycloak(
+      inscription: inscription,
+    );
+    if (abandonnee()) {
+      await _authService.logout();
+      return;
+    }
+    _utilisateur = utilisateur;
+    _errorMessage = null;
+    _status = AuthStatus.connecte;
+    notifyListeners();
+  }
+
+  /// Connexion de développement, sans Keycloak (backend en local).
   Future<void> loginDev() async {
     _isLoading = true;
     _errorMessage = null;

@@ -84,14 +84,7 @@ class ConnexionKeycloakTest extends TestCase
 
     public function test_la_page_de_connexion_utilise_l_adresse_publique_et_pkce(): void
     {
-        config(['services.keycloak' => [
-            'client_id' => 'covoit-api',
-            'client_secret' => 'secret-test',
-            'redirect' => 'http://localhost:8000/auth/keycloak/callback',
-            'base_url' => 'http://keycloak:8080',
-            'public_url' => 'http://localhost:8080',
-            'realms' => 'covoitcampus',
-        ]]);
+        $this->configurerKeycloak();
 
         $lien = $this->get('/auth/keycloak')->assertRedirect()->headers->get('Location');
 
@@ -99,6 +92,17 @@ class ConnexionKeycloakTest extends TestCase
         $this->assertStringContainsString('client_id=covoit-api', $lien);
         $this->assertStringContainsString('code_challenge_method=S256', $lien);
         $this->assertStringContainsString(urlencode(url('/auth/keycloak/callback')), $lien);
+        $this->assertStringNotContainsString('prompt=', $lien);
+    }
+
+    public function test_creer_un_compte_ouvre_la_page_d_inscription(): void
+    {
+        $this->configurerKeycloak();
+
+        $lien = $this->get('/auth/keycloak?inscription=1')->assertRedirect()->headers->get('Location');
+
+        $this->assertStringContainsString('prompt=create', $lien);
+        $this->assertStringContainsString('code_challenge_method=S256', $lien);
     }
 
     public function test_premiere_connexion_cree_le_profil(): void
@@ -222,5 +226,17 @@ class ConnexionKeycloakTest extends TestCase
         $this->travel(61)->seconds();
 
         $this->assertNull(Cache::get(ConnexionKeycloak::cleCode($code)));
+    }
+
+    private function configurerKeycloak(): void
+    {
+        config(['services.keycloak' => [
+            'client_id' => 'covoit-api',
+            'client_secret' => 'secret-test',
+            'redirect' => 'http://localhost:8000/auth/keycloak/callback',
+            'base_url' => 'http://keycloak:8080',
+            'public_url' => 'http://localhost:8080',
+            'realms' => 'covoitcampus',
+        ]]);
     }
 }

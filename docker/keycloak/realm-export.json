@@ -15,6 +15,7 @@
     "fr"
   ],
   "defaultLocale": "fr",
+  "loginTheme": "covoitcampus",
   "passwordPolicy": "length(12) and notUsername and hashAlgorithm(argon2)",
   "smtpServer": {
     "host": "${KC_SMTP_HOST}",

@@ -20,9 +20,10 @@ Mettre la même valeur dans `KEYCLOAK_CLIENT_SECRET` dans les deux `.env` (n'imp
 docker compose up -d --build
 docker compose exec app composer install
 docker compose exec app php artisan key:generate
-docker compose exec app php artisan migrate
+docker compose exec app php artisan migrate --seed
 ```
 Le premier démarrage de Keycloak prend 1 à 2 minutes.
+Sans `--seed`, aucun établissement n'est enregistré et toute connexion Keycloak est refusée.
 
 | Service | Adresse |
 |---|---|
@@ -47,6 +48,26 @@ flutter run
 ```
 Sur l'émulateur Android, l'API est sur `http://10.0.2.2:8000`. Sur un vrai téléphone :
 `flutter run --dart-define=API_BASE_URL=http://<IP du PC>:8000/api`
+
+### Tester la connexion Keycloak
+
+La page de connexion s'ouvre sur `http://localhost:8080`, qui désigne le téléphone et non le PC.
+Le plus simple, sur l'émulateur comme sur un téléphone branché en USB, est de rediriger les deux ports
+(à refaire à chaque branchement) :
+```powershell
+adb reverse tcp:8000 tcp:8000
+adb reverse tcp:8080 tcp:8080
+flutter run --dart-define=API_BASE_URL=http://localhost:8000/api
+```
+Le retour dans l'application se fait par le deep link `covoitcampus://auth`.
+
+Les pages Keycloak utilisent le thème `docker/keycloak-themes/covoitcampus`. Il est actif d'office sur une
+nouvelle installation. Si Keycloak a déjà été lancé avant l'ajout du thème, l'activer une fois :
+```powershell
+docker compose up -d keycloak
+docker compose exec keycloak /opt/keycloak/bin/kcadm.sh update realms/covoitcampus -s loginTheme=covoitcampus --no-config --server http://localhost:8080 --realm master --user admin --password admin
+```
+(attendre que http://localhost:8080 réponde entre les deux commandes)
 
 ## Avant de pousser
 

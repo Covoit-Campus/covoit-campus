@@ -22,10 +22,17 @@ class KeycloakController extends Controller
 
     /**
      * GET /auth/keycloak : envoie vers la page de connexion de Keycloak.
+     * Avec ?inscription=1, Keycloak ouvre directement la page "Creer votre compte".
      */
-    public function redirection(): RedirectResponse
+    public function redirection(Request $request): RedirectResponse
     {
-        return $this->keycloak()->redirect();
+        $keycloak = $this->keycloak();
+
+        if ($request->boolean('inscription')) {
+            $keycloak->with(['prompt' => 'create']);
+        }
+
+        return $keycloak->redirect();
     }
 
     /**
