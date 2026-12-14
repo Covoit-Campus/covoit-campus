@@ -27,13 +27,8 @@ class FicheVehicule extends StatelessWidget {
     final lignes = <(String, String)>[
       if (vehicule.couleur != null) ('Couleur', vehicule.couleur!),
       if (vehicule.annee != null) ('Année', '${vehicule.annee}'),
-      // un autre membre ne voit qu'une partie de la plaque (maquette 112)
-      (
-        'Immatriculation',
-        peutModifier
-            ? vehicule.plaqueImmatriculation
-            : '${masquerPlaque(vehicule.plaqueImmatriculation)} (Partielle)',
-      ),
+      // la plaque n'est montree qu'au proprietaire, un autre membre n'en a pas besoin
+      if (peutModifier) ('Immatriculation', vehicule.plaqueImmatriculation),
       if (vehicule.vignetteCritair != null)
         ("Crit'Air", 'Catégorie ${vehicule.vignetteCritair}'),
       if (vehicule.nbPlaces != null)
@@ -93,17 +88,6 @@ class FicheVehicule extends StatelessWidget {
   }
 
   static String _places(int n) => n > 1 ? '$n places' : '$n place';
-
-  /// AB-123-CD devient AB-•••-CD. Une plaque d'un autre format garde
-  /// seulement ses deux premiers et ses deux derniers caractères.
-  static String masquerPlaque(String plaque) {
-    final siv = RegExp(r'^([A-Z]{2})-\d{3}-([A-Z]{2})$').firstMatch(plaque);
-    if (siv != null) return '${siv[1]}-•••-${siv[2]}';
-    if (plaque.length <= 4) return '•' * plaque.length;
-    return '${plaque.substring(0, 2)}'
-        '${'•' * (plaque.length - 4)}'
-        '${plaque.substring(plaque.length - 2)}';
-  }
 }
 
 /// Photo du véhicule, ou une icône si le conducteur n'en a pas mis.
