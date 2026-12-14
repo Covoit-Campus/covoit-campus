@@ -8,7 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Une voiture telle que l'appli la recoit.
- * Servira aussi pour POST /voitures et GET /voitures/{plaque} (TS16, TS18).
+ * Renvoyee par POST /voitures et GET /voitures/{plaque} (TS16, TS18), et dans le profil.
  *
  * @mixin Voiture
  */
@@ -32,7 +32,8 @@ class VoitureResource extends JsonResource
             'couleur' => $this->couleur,
             'nb_places' => $this->nb_places,
             'vignette_critair' => $this->vignette_critair,
-            'photo_url_voiture' => $this->photo_url_voiture,
+            // adresse complete de la photo, comme pour la photo de profil
+            'photo_url_voiture' => ProfilResource::adressePhoto($this->photo_url_voiture),
             'peut_modifier' => $proprietaire,
         ];
     }
