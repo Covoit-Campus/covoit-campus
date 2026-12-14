@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-/// Faux backend qui répond aux 3 routes utilisées par l'application.
+/// Faux backend qui répond aux routes utilisées par l'application.
 MockClient fauxBackend() {
   const utilisateur = {
     'nom': 'TEST',
@@ -14,6 +14,11 @@ MockClient fauxBackend() {
     switch (request.url.path) {
       case '/api/v1/health':
         return http.Response('{"status":"ok"}', 200);
+      case '/api/v1/auth/token':
+        return http.Response(
+          '{"token":"abc","type":"Bearer","expire_le":null,"role":"membre"}',
+          200,
+        );
       case '/api/v1/dev/login':
         return http.Response(
           jsonEncode({
