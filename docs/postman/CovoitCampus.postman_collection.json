@@ -236,6 +236,73 @@
             },
             "description": "Profil avec universite, campus et voitures."
           }
+        },
+        {
+          "name": "Modifier mon profil",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"genre\": \"Femme\",\n  \"telephone\": \"06 12 34 56 78\",\n  \"description\": \"Je fais Bidart - Anglet tous les jours.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Genre (Femme, Homme, Autre), telephone (numero francais, remis au format 06 12 34 56 78), description (500 caracteres max). Champ absent = inchange, champ vide = efface. Nom, prenom, email_universitaire et id_universite renvoient une 422 (geres par Keycloak)."
+          }
+        },
+        {
+          "name": "Modifier ma photo de profil",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_method",
+                  "value": "PATCH",
+                  "type": "text"
+                },
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Photo JPEG, PNG ou WebP, 5 Mo max. En multipart il faut un POST avec _method=PATCH (php ne lit pas les fichiers d'un vrai PATCH). Le serveur la ramene a 512 px max et la convertit en WebP. Choisir le fichier dans le champ photo."
+          }
         }
       ]
     },

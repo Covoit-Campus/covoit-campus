@@ -28,7 +28,7 @@ class ProfilResource extends JsonResource
             'prenom' => $this->prenom,
             'email_universitaire' => $this->email_universitaire,
             'genre' => $this->genre,
-            'photo_url' => $this->photo_url,
+            'photo_url' => self::adressePhoto($this->photo_url),
             'telephone' => $this->telephone,
             'description' => $this->description,
             'type_membre' => $this->type_membre,
@@ -46,5 +46,18 @@ class ProfilResource extends JsonResource
             // liste vide si le membre n'est pas conducteur, l'appli affiche alors "Devenir conducteur"
             'voitures' => VoitureResource::collection($this->whenLoaded('voitures')),
         ];
+    }
+
+    /**
+     * En base on garde le chemin (photos/42-xxx.webp), l'appli a besoin d'une adresse complete.
+     * asset() part de l'adresse de la requete : localhost:8000 depuis le PC, 10.0.2.2:8000 depuis l'emulateur.
+     */
+    public static function adressePhoto(?string $chemin): ?string
+    {
+        if ($chemin === null || str_starts_with($chemin, 'http')) {
+            return $chemin;
+        }
+
+        return asset('storage/'.$chemin);
     }
 }
