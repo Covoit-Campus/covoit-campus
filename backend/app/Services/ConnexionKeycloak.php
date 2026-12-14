@@ -100,6 +100,23 @@ class ConnexionKeycloak
     }
 
     /**
+     * Retrouve l'utilisateur d'un code a usage unique (TS07).
+     * Cache::pull lit et supprime le code en meme temps : il ne peut servir qu'une fois.
+     *
+     * @return Utilisateur|null null si le code est inconnu, expire ou deja utilise
+     */
+    public function echangerCode(string $code): ?Utilisateur
+    {
+        $idUtilisateur = Cache::pull(self::cleCode($code));
+
+        if ($idUtilisateur === null) {
+            return null;
+        }
+
+        return Utilisateur::find($idUtilisateur);
+    }
+
+    /**
      * Cle du cache pour un code (on stocke seulement son empreinte, pas le code lui-meme).
      */
     public static function cleCode(string $code): string
