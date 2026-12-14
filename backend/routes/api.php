@@ -20,6 +20,9 @@ Route::prefix('v1')->group(function () {
         }
     });
 
+    // la deconnexion marche meme si le compte a ete suspendu entre-temps
+    Route::post('/auth/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+
     // routes reservees aux membres connectes dont le compte est actif
     Route::middleware(['auth:sanctum', 'compte.actif'])->group(function () {
         Route::get('/user', fn (Request $request) => $request->user());

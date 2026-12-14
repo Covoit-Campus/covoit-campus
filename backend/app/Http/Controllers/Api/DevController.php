@@ -17,6 +17,8 @@ class DevController extends Controller
      * La route n'existe pas en preprod/prod (voir routes/api.php).
      *
      * @return JsonResponse le jeton et l'utilisateur de test, 409 si la base n'a pas ete remplie (db:seed)
+     *
+     * @unauthenticated
      */
     public function login(): JsonResponse
     {
