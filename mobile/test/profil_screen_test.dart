@@ -20,6 +20,10 @@ class FauxProfilService implements ProfilService {
 
   @override
   Future<Profil> fetchMe() => reponses[_appels++]();
+
+  // Les autres méthodes (ex. modifier) ne servent pas dans ces tests.
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 const sarah = Profil(

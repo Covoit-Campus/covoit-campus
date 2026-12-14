@@ -31,6 +31,14 @@ class UnauthorizedException extends ApiException {
     : super(401, 'Session expirée, veuillez vous reconnecter.');
 }
 
+/// Réponse 422 : saisie refusée par le serveur.
+/// [erreurs] associe chaque champ (ex. « telephone ») à son premier message.
+class ValidationException extends ApiException {
+  ValidationException(String message, this.erreurs) : super(422, message);
+
+  final Map<String, String> erreurs;
+}
+
 /// Client HTTP unique de l'application.
 /// Ajoute le jeton Bearer et gère les 401 de façon globale.
 class ApiClient {
@@ -44,10 +52,10 @@ class ApiClient {
   final http.Client _http;
   final String _baseUrl;
 
-  /// Appelé après chaque 401 (branché plus tard sur la déconnexion).
+  /// Appelé après chaque 401 (branché sur la déconnexion).
   void Function()? onUnauthorized;
 
-  static const _timeout = Duration(seconds: 15);
+  static const _timeout = Duration(seconds: 30);
 
   Future<dynamic> get(String path) => _send('GET', path);
 
@@ -83,17 +91,34 @@ class ApiClient {
     }
   }
 
-  Future<dynamic> _send(String method, String path, {Object? body}) async {
-    final token = await _tokenStorage.read();
+  /// Formulaire multipart (envoi de fichiers, ex. photo de profil).
+  Future<dynamic> multipart(
+    String method,
+    String path, {
+    Map<String, String> champs = const {},
+    List<http.MultipartFile> fichiers = const [],
+  }) {
+    final request = http.MultipartRequest(method, Uri.parse('$_baseUrl$path'))
+      ..fields.addAll(champs)
+      ..files.addAll(fichiers);
+    return _envoyer(request);
+  }
 
+  Future<dynamic> _send(String method, String path, {Object? body}) {
     final request = http.Request(method, Uri.parse('$_baseUrl$path'));
-    request.headers['Accept'] = 'application/json';
-    if (token != null) {
-      request.headers['Authorization'] = 'Bearer $token';
-    }
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
+    }
+    return _envoyer(request);
+  }
+
+  /// Partie commune : en-têtes, envoi, 401, 422 et autres erreurs.
+  Future<dynamic> _envoyer(http.BaseRequest request) async {
+    final token = await _tokenStorage.read();
+    request.headers['Accept'] = 'application/json';
+    if (token != null) {
+      request.headers['Authorization'] = 'Bearer $token';
     }
 
     final http.Response response;
@@ -112,6 +137,13 @@ class ApiClient {
       await _tokenStorage.clear();
       onUnauthorized?.call();
       throw UnauthorizedException();
+    }
+
+    if (response.statusCode == 422) {
+      throw ValidationException(
+        _errorMessage(data, 422),
+        _erreursParChamp(data),
+      );
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -138,5 +170,16 @@ class ApiClient {
       return data['message'] as String;
     }
     return 'Erreur serveur ($statusCode).';
+  }
+
+  /// Laravel : {"errors": {"telephone": ["message 1", "message 2"]}}.
+  Map<String, String> _erreursParChamp(dynamic data) {
+    final errors = data is Map<String, dynamic> ? data['errors'] : null;
+    if (errors is! Map<String, dynamic>) return const {};
+    return {
+      for (final entree in errors.entries)
+        if (entree.value is List && (entree.value as List).isNotEmpty)
+          entree.key: (entree.value as List).first.toString(),
+    };
   }
 }
