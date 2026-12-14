@@ -97,21 +97,25 @@ class _BoutonAccueil extends StatelessWidget {
   }
 }
 
-/// Attente pendant la connexion (maquette « connexion-en-cours »).
+/// Attente pendant la connexion (maquette « connexion-en-cours ») ou la
+/// création de compte.
 class ConnexionEnCoursView extends StatelessWidget {
-  const ConnexionEnCoursView({super.key});
+  const ConnexionEnCoursView({super.key, this.inscription = false});
+
+  /// Vrai si l'utilisateur crée son compte : seuls les textes changent.
+  final bool inscription;
 
   @override
   Widget build(BuildContext context) {
-    return const _VueCentree(
-      symbole: SizedBox.square(
+    return _VueCentree(
+      symbole: const SizedBox.square(
         dimension: 64,
         child: CircularProgressIndicator(strokeWidth: 5),
       ),
-      titre: 'Connexion en cours…',
+      titre: inscription ? 'Inscription en cours…' : 'Connexion en cours…',
       message:
-          'Vérification de votre connexion auprès de Keycloak et préparation '
-          'de votre profil.',
+          'Vérification de votre ${inscription ? 'inscription' : 'connexion'} '
+          'auprès de Keycloak et préparation de votre profil.',
     );
   }
 }

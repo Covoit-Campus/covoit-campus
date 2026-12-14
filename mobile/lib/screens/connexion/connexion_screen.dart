@@ -36,6 +36,9 @@ class _ConnexionContenu extends StatelessWidget {
     final surChoix =
         viewModel.etat == EtatConnexion.initial ||
         viewModel.etat == EtatConnexion.annule;
+    final enCours =
+        viewModel.etat == EtatConnexion.enCours ||
+        viewModel.etat == EtatConnexion.succes;
 
     void retour() {
       if (!surChoix) {
@@ -55,7 +58,11 @@ class _ConnexionContenu extends StatelessWidget {
       },
       child: Scaffold(
         appBar: _BarreConnexion(
-          titre: surChoix ? 'Se connecter' : 'Connexion',
+          titre: surChoix
+              ? 'Se connecter'
+              : enCours && viewModel.inscription
+              ? 'Inscription'
+              : 'Connexion',
           onRetour: retour,
         ),
         body: SafeArea(
@@ -65,8 +72,8 @@ class _ConnexionContenu extends StatelessWidget {
               onConnexion: viewModel.seConnecter,
               onInscription: viewModel.creerCompte,
             ),
-            EtatConnexion.enCours ||
-            EtatConnexion.succes => const ConnexionEnCoursView(),
+            EtatConnexion.enCours || EtatConnexion.succes =>
+              ConnexionEnCoursView(inscription: viewModel.inscription),
             EtatConnexion.accesRefuse => AccesRefuseView(
               message: viewModel.message ?? '',
               onAccueil: () => _allerALAccueil(context),

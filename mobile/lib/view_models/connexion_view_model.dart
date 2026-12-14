@@ -31,6 +31,9 @@ class ConnexionViewModel extends ChangeNotifier {
 
   EtatConnexion get etat => _etat;
 
+  /// Vrai si le dernier essai est une création de compte.
+  bool get inscription => _inscription;
+
   /// Texte à afficher avec l'état (refus, indisponibilité, essai à refaire).
   String? get message => _message;
 

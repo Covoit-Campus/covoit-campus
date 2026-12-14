@@ -83,6 +83,31 @@ void main() {
     expect(find.text('Bonjour Utilisateur'), findsOneWidget);
   });
 
+  testWidgets("création de compte : l'attente parle d'inscription", (
+    tester,
+  ) async {
+    var reponse = Completer<Uri?>();
+    await lancerApp(tester, FauxNavigateur.avec(() => reponse.future));
+
+    await tester.tap(find.text('Créer un compte'));
+    await tester.pump();
+    expect(find.text('Inscription'), findsOneWidget);
+    expect(find.text('Inscription en cours…'), findsOneWidget);
+    expect(find.text('Connexion en cours…'), findsNothing);
+
+    // Une connexion lancée ensuite retrouve ses textes.
+    reponse.complete(null);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+    reponse = Completer<Uri?>();
+    await tester.tap(ligneConnexion);
+    await tester.pump();
+    expect(find.text('Connexion en cours…'), findsOneWidget);
+    reponse.complete(null);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets("compte banni : accès refusé, puis retour à l'accueil", (
     tester,
   ) async {
