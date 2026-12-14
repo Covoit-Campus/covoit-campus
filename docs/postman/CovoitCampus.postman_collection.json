@@ -310,6 +310,75 @@
       "name": "Voitures",
       "item": [
         {
+          "name": "Ajouter un véhicule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "plaque_immatriculation",
+                  "value": "AB-123-CD",
+                  "type": "text"
+                },
+                {
+                  "key": "marque",
+                  "value": "Peugeot",
+                  "type": "text"
+                },
+                {
+                  "key": "modele",
+                  "value": "208",
+                  "type": "text"
+                },
+                {
+                  "key": "couleur",
+                  "value": "Grise",
+                  "type": "text"
+                },
+                {
+                  "key": "annee",
+                  "value": "2019",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "nb_places",
+                  "value": "5",
+                  "type": "text"
+                },
+                {
+                  "key": "vignette_critair",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/voitures",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "voitures"
+              ]
+            },
+            "description": "Ajoute une voiture au membre connecte (le conducteur n'est jamais envoye). Plaque au format AB-123-CD (minuscules acceptees), au moins 2 places, Crit'Air de 0 a 5. Annee (4 chiffres) et photo (JPEG, PNG ou WebP, 5 Mo max, ramenee a 1024 px en WebP) facultatives : cocher les champs pour les envoyer. 201 avec la fiche, 422 avec les erreurs par champ, 409 si la plaque est deja enregistree, 401 sans jeton."
+          }
+        },
+        {
           "name": "Consulter un véhicule",
           "request": {
             "method": "GET",

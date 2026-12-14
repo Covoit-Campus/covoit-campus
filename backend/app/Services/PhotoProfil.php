@@ -6,7 +6,6 @@ use App\Models\Utilisateur;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 /**
  * Enregistre la photo de profil en version legere (ecoconception, CGT V2 partie 10.1).
@@ -19,9 +18,9 @@ class PhotoProfil
     // largeur ou hauteur maximale, assez pour un avatar affiche en grand sur le profil
     const COTE_MAX = 512;
 
-    const QUALITE_WEBP = 80;
-
     const DOSSIER = 'photos';
+
+    public function __construct(private CompresseurImage $compresseur) {}
 
     /**
      * Compresse la photo, la range sur le disque public et supprime l'ancienne.
@@ -30,7 +29,7 @@ class PhotoProfil
      */
     public function enregistrer(Utilisateur $utilisateur, UploadedFile $fichier): string
     {
-        $contenu = $this->compresser((string) file_get_contents($fichier->getRealPath()));
+        $contenu = $this->compresseur->compresser((string) file_get_contents($fichier->getRealPath()), self::COTE_MAX);
 
         // nom au hasard : l'appli ne garde pas l'ancienne photo en cache
         $chemin = self::DOSSIER.'/'.$utilisateur->id_utilisateur.'-'.Str::random(16).'.webp';
@@ -42,38 +41,5 @@ class PhotoProfil
         }
 
         return $chemin;
-    }
-
-    /**
-     * Redimensionne (sans jamais agrandir) puis encode en WebP.
-     */
-    private function compresser(string $donnees): string
-    {
-        $image = @imagecreatefromstring($donnees);
-        if ($image === false) {
-            throw new RuntimeException('Image illisible.');
-        }
-
-        $largeur = imagesx($image);
-        $hauteur = imagesy($image);
-        $ratio = min(1, self::COTE_MAX / max($largeur, $hauteur));
-
-        if ($ratio < 1) {
-            $nouvelle = imagescale($image, max(1, (int) round($largeur * $ratio)), max(1, (int) round($hauteur * $ratio)));
-            if ($nouvelle === false) {
-                throw new RuntimeException('Redimensionnement impossible.');
-            }
-            $image = $nouvelle;
-        }
-
-        // garde la transparence des png
-        imagepalettetotruecolor($image);
-        imagealphablending($image, false);
-        imagesavealpha($image, true);
-
-        ob_start();
-        imagewebp($image, null, self::QUALITE_WEBP);
-
-        return (string) ob_get_clean();
     }
 }
