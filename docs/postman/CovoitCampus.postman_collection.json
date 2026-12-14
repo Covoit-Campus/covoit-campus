@@ -201,6 +201,34 @@
           }
         }
       ]
+    },
+    {
+      "name": "Voitures",
+      "item": [
+        {
+          "name": "Consulter un véhicule",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/voitures/AB-123-CD",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "voitures",
+                "AB-123-CD"
+              ]
+            },
+            "description": "Fiche d'une voiture par sa plaque. peut_modifier vaut true seulement pour le proprietaire. 401 sans jeton, 404 si la plaque est inconnue. Remplacer AB-123-CD par une plaque presente en base (phpMyAdmin, table voiture)."
+          }
+        }
+      ]
     }
   ]
 }
