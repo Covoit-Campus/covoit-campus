@@ -1,9 +1,11 @@
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../models/profil.dart';
 import '../screens/a_venir_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/login_screen.dart';
+import '../screens/modifier_profil_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/profil_screen.dart';
 import '../screens/splash_screen.dart';
@@ -12,6 +14,7 @@ import '../services/api_client.dart';
 import '../services/profil_service.dart';
 import '../services/vehicule_service.dart';
 import '../view_models/auth_view_model.dart';
+import '../view_models/modifier_profil_view_model.dart';
 import '../view_models/onboarding_view_model.dart';
 import '../view_models/profil_view_model.dart';
 import '../view_models/vehicule_view_model.dart';
@@ -102,7 +105,20 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
           child: const ProfilScreen(),
         ),
       ),
-      aVenir(AppRoutes.modifierProfil, 'Modifier le profil', 'TS15'),
+      // Formulaire de modification (TS15). Le profil à modifier est passé
+      // par « extra » depuis l'écran Profil ; sans lui, retour au profil.
+      GoRoute(
+        path: AppRoutes.modifierProfil,
+        redirect: (context, state) =>
+            state.extra is Profil ? null : AppRoutes.profil,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => ModifierProfilViewModel(
+            ProfilService(context.read<ApiClient>()),
+            state.extra! as Profil,
+          ),
+          child: const ModifierProfilScreen(),
+        ),
+      ),
       aVenir(AppRoutes.devenirConducteur, 'Devenir conducteur', 'TS17'),
       // Fiche véhicule (TS19), chargée à l'ouverture depuis sa plaque.
       GoRoute(

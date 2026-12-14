@@ -8,6 +8,7 @@ class Profil {
     required this.prenom,
     required this.emailUniversitaire,
     required this.typeMembre,
+    this.genre,
     this.universite,
     this.campus,
     this.photoUrl,
@@ -21,6 +22,9 @@ class Profil {
   final String prenom;
   final String emailUniversitaire;
   final String typeMembre;
+
+  /// Femme, Homme, Autre, ou null si non renseigné.
+  final String? genre;
   final String? universite;
   final String? campus;
   final String? photoUrl;
@@ -57,6 +61,7 @@ class Profil {
       prenom: json['prenom'] as String,
       emailUniversitaire: json['email_universitaire'] as String,
       typeMembre: json['type_membre'] as String,
+      genre: json['genre'] as String?,
       universite: universite?['nom_univ'] as String?,
       campus: campus?['nom_campus'] as String?,
       photoUrl: json['photo_url'] as String?,
