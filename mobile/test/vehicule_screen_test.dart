@@ -159,7 +159,7 @@ void main() {
       'vignette_critair': 1,
       'photo_url_voiture': null,
       'peut_modifier': true,
-    });
+    }, plaque: 'AB-123-CD');
 
     expect(fiche.peutModifier, isTrue);
     expect(fiche.vehicule.vignetteCritair, '1');
@@ -168,9 +168,18 @@ void main() {
         'plaque_immatriculation': 'AB-123-CD',
         'marque': 'Peugeot',
         'modele': '208',
-      }).peutModifier,
+      }, plaque: 'AB-123-CD').peutModifier,
       isFalse,
     );
+
+    // un autre membre ne reçoit pas la plaque (TS18) : la fiche se lit quand même
+    final autre = FicheVehiculeDonnees.fromJson({
+      'marque': 'Renault',
+      'modele': 'Clio',
+      'peut_modifier': false,
+    }, plaque: 'ZZ-111-ZZ');
+    expect(autre.vehicule.nomComplet, 'Renault Clio');
+    expect(autre.peutModifier, isFalse);
   });
 
   test('le service appelle la bonne plaque', () async {

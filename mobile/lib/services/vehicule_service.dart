@@ -13,9 +13,14 @@ class FicheVehiculeDonnees {
   /// Vrai pour le propriétaire : l'appli affiche modifier et supprimer.
   final bool peutModifier;
 
-  factory FicheVehiculeDonnees.fromJson(Map<String, dynamic> json) {
+  /// L'API ne renvoie la plaque qu'au propriétaire : pour un autre membre,
+  /// on garde la [plaque] demandée, qui n'est pas affichée.
+  factory FicheVehiculeDonnees.fromJson(
+    Map<String, dynamic> json, {
+    required String plaque,
+  }) {
     return FicheVehiculeDonnees(
-      vehicule: Vehicule.fromJson(json),
+      vehicule: Vehicule.fromJson({'plaque_immatriculation': plaque, ...json}),
       peutModifier: json['peut_modifier'] as bool? ?? false,
     );
   }
@@ -32,6 +37,9 @@ class VehiculeService {
     final body = await _client.get(
       '/v1/voitures/${Uri.encodeComponent(plaque)}',
     ) as Map<String, dynamic>;
-    return FicheVehiculeDonnees.fromJson(body['data'] as Map<String, dynamic>);
+    return FicheVehiculeDonnees.fromJson(
+      body['data'] as Map<String, dynamic>,
+      plaque: plaque,
+    );
   }
 }
