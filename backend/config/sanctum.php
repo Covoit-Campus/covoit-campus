@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // duree de vie d'un jeton en minutes (30 jours par defaut), ensuite l'appli doit se reconnecter
+    'expiration' => env('SANCTUM_EXPIRATION', 60 * 24 * 30),
 
     /*
     |--------------------------------------------------------------------------

@@ -37,6 +37,9 @@ curl -X POST http://localhost:8000/api/v1/dev/login
 ```
 La réponse contient un jeton à mettre dans l'en-tête `Authorization: Bearer <jeton>`.
 
+Doc de l'API (générée par Scramble, en local) : http://localhost:8000/docs/api
+Collection Postman : `docs/postman/CovoitCampus.postman_collection.json` (dans Postman : Import).
+
 Mobile (dans mobile/) :
 ```powershell
 flutter pub get
