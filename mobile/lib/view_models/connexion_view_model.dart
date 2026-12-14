@@ -23,6 +23,9 @@ class ConnexionViewModel extends ChangeNotifier {
   EtatConnexion _etat = EtatConnexion.initial;
   String? _message;
 
+  /// Page demandée au dernier essai, rouverte par [reessayer].
+  bool _inscription = false;
+
   /// Numéro de l'essai en cours : un essai abandonné est ignoré.
   int _essai = 0;
 
@@ -35,13 +38,25 @@ class ConnexionViewModel extends ChangeNotifier {
   ///
   /// En cas de succès, [AuthViewModel] passe en connecté et le router
   /// affiche l'accueil du rôle.
-  Future<void> seConnecter() async {
+  Future<void> seConnecter() => _ouvrirKeycloak(inscription: false);
+
+  /// Comme [seConnecter], mais sur la page de création de compte.
+  Future<void> creerCompte() => _ouvrirKeycloak(inscription: true);
+
+  /// Refait le dernier essai, connexion ou création de compte.
+  Future<void> reessayer() => _ouvrirKeycloak(inscription: _inscription);
+
+  Future<void> _ouvrirKeycloak({required bool inscription}) async {
     if (_etat == EtatConnexion.enCours) return;
+    _inscription = inscription;
     final essai = ++_essai;
     _changer(EtatConnexion.enCours);
 
     try {
-      await _auth.connecter(abandonnee: () => essai != _essai);
+      await _auth.connecter(
+        abandonnee: () => essai != _essai,
+        inscription: inscription,
+      );
       if (essai == _essai) _changer(EtatConnexion.succes);
     } on ConnexionException catch (e) {
       if (essai != _essai) return;

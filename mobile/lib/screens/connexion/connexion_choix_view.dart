@@ -9,18 +9,19 @@ import '../../view_models/auth_view_model.dart';
 
 /// Choix « Se connecter / Créer un compte » (maquette « connexion-choix »).
 ///
-/// Les deux lignes ouvrent la page Keycloak, qui propose la connexion et
-/// l'inscription.
+/// Chaque ligne ouvre la page Keycloak correspondante.
 class ConnexionChoixView extends StatelessWidget {
   /// [message] : raison pour laquelle il faut recommencer, s'il y en a une.
   const ConnexionChoixView({
     super.key,
     this.message,
     required this.onConnexion,
+    required this.onInscription,
   });
 
   final String? message;
   final VoidCallback onConnexion;
+  final VoidCallback onInscription;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +66,7 @@ class ConnexionChoixView extends StatelessWidget {
               _LigneChoix(
                 titre: 'Créer un compte',
                 precision: "Première utilisation de Covoit'Campus",
-                onTap: onConnexion,
+                onTap: onInscription,
               ),
             ],
           ),

@@ -49,9 +49,15 @@ class AuthViewModel extends ChangeNotifier {
   /// Connexion par Keycloak. Lève une [ConnexionException] en cas d'échec.
   ///
   /// [abandonnee] est consulté à la fin : si l'utilisateur a quitté l'écran
-  /// entre-temps, la session obtenue est refermée.
-  Future<void> connecter({required bool Function() abandonnee}) async {
-    final utilisateur = await _authService.connecterAvecKeycloak();
+  /// entre-temps, la session obtenue est refermée. [inscription] ouvre la
+  /// création de compte.
+  Future<void> connecter({
+    required bool Function() abandonnee,
+    bool inscription = false,
+  }) async {
+    final utilisateur = await _authService.connecterAvecKeycloak(
+      inscription: inscription,
+    );
     if (abandonnee()) {
       await _authService.logout();
       return;

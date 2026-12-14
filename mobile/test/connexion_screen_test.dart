@@ -146,6 +146,23 @@ void main() {
     expect(find.byIcon(Icons.error_outline), findsNothing);
   });
 
+  testWidgets("« Créer un compte » ouvre l'inscription, « Réessayer » aussi", (
+    tester,
+  ) async {
+    final navigateur = FauxNavigateur(
+      'covoitcampus://auth?erreur=keycloak_indisponible',
+    );
+    await lancerApp(tester, navigateur);
+
+    await toucher(tester, 'Créer un compte');
+    await toucher(tester, 'Réessayer');
+
+    expect(navigateur.ouvertures, hasLength(2));
+    for (final url in navigateur.ouvertures) {
+      expect(url.queryParameters, {'inscription': '1'});
+    }
+  });
+
   testWidgets('connexion expirée : retour au choix avec un message', (
     tester,
   ) async {

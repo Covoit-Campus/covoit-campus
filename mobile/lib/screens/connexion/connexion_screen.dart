@@ -63,6 +63,7 @@ class _ConnexionContenu extends StatelessWidget {
             EtatConnexion.initial || EtatConnexion.annule => ConnexionChoixView(
               message: viewModel.message,
               onConnexion: viewModel.seConnecter,
+              onInscription: viewModel.creerCompte,
             ),
             EtatConnexion.enCours ||
             EtatConnexion.succes => const ConnexionEnCoursView(),
@@ -72,7 +73,7 @@ class _ConnexionContenu extends StatelessWidget {
             ),
             EtatConnexion.indisponible => ConnexionIndisponibleView(
               message: viewModel.message ?? '',
-              onReessayer: viewModel.seConnecter,
+              onReessayer: viewModel.reessayer,
               onAccueil: () => _allerALAccueil(context),
             ),
           },

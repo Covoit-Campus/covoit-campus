@@ -49,6 +49,9 @@ class AuthService {
 
   static const _pageConnexion = '/auth/keycloak';
 
+  /// Même page, ouverte directement sur le formulaire d'inscription.
+  static const _pageInscription = '$_pageConnexion?inscription=1';
+
   static const _indisponible = ConnexionException(
     EchecConnexion.indisponible,
     "Le serveur d'authentification (Keycloak) ne répond pas pour le moment. "
@@ -73,13 +76,16 @@ class AuthService {
   /// Connexion complète : page Keycloak dans le navigateur intégré, échange
   /// du code reçu contre un jeton, puis lecture du profil.
   ///
+  /// Avec [inscription], Keycloak s'ouvre sur la création de compte.
   /// Lève une [ConnexionException] si la connexion n'aboutit pas.
-  Future<Utilisateur> connecterAvecKeycloak() async {
+  Future<Utilisateur> connecterAvecKeycloak({bool inscription = false}) async {
     try {
       // Inutile d'ouvrir le navigateur si l'API ne répond pas.
       await ApiService(_client).ping();
 
-      final retour = await _navigateur.ouvrir(_client.urlWeb(_pageConnexion));
+      final retour = await _navigateur.ouvrir(
+        _client.urlWeb(inscription ? _pageInscription : _pageConnexion),
+      );
       if (retour == null) throw await _raisonFermeture();
 
       await _echangerCode(_lireCode(retour));

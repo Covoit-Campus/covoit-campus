@@ -188,6 +188,18 @@ void main() {
     expect(navigateur.ouvertures, isEmpty);
   });
 
+  test("création de compte : ouvre la page d'inscription", () async {
+    final navigateur = FauxNavigateur('covoitcampus://auth?code=ok');
+    final service = creerService(navigateur);
+
+    await service.connecterAvecKeycloak(inscription: true);
+
+    expect(
+      navigateur.ouvertures.single,
+      Uri.parse('http://api.test/auth/keycloak?inscription=1'),
+    );
+  });
+
   test('aucun navigateur sur le téléphone : indisponible', () async {
     final service = creerService(
       FauxNavigateur.avec(
