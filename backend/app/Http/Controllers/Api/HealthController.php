@@ -14,6 +14,8 @@ class HealthController extends Controller
      * Utilisee a la fin du deploiement pour savoir si tout marche.
      *
      * @return JsonResponse 200 si tout est ok, 503 si la bdd ne repond pas
+     *
+     * @unauthenticated
      */
     public function __invoke(): JsonResponse
     {

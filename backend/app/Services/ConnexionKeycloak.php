@@ -117,6 +117,18 @@ class ConnexionKeycloak
     }
 
     /**
+     * Adresse de fin de session de Keycloak (end_session_endpoint) pour la deconnexion (TS10).
+     * On prend l'adresse publique : c'est le telephone qui l'ouvre, pas l'api.
+     */
+    public function adresseDeconnexionKeycloak(): string
+    {
+        $keycloak = config('services.keycloak');
+
+        return rtrim($keycloak['public_url'], '/').'/realms/'.$keycloak['realms']
+            .'/protocol/openid-connect/logout?'.http_build_query(['client_id' => $keycloak['client_id']]);
+    }
+
+    /**
      * Cle du cache pour un code (on stocke seulement son empreinte, pas le code lui-meme).
      */
     public static function cleCode(string $code): string

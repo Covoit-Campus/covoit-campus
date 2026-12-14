@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DevController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\ProfilController;
+use App\Http\Controllers\Api\VoitureController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -20,9 +21,13 @@ Route::prefix('v1')->group(function () {
         }
     });
 
+    // la deconnexion marche meme si le compte a ete suspendu entre-temps
+    Route::post('/auth/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+
     // routes reservees aux membres connectes dont le compte est actif
     Route::middleware(['auth:sanctum', 'compte.actif'])->group(function () {
         Route::get('/user', fn (Request $request) => $request->user());
         Route::get('/me', [ProfilController::class, 'show']);
+        Route::get('/voitures/{plaque}', [VoitureController::class, 'show']);
     });
 });

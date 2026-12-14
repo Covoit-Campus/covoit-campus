@@ -1,11 +1,17 @@
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+import '../screens/a_venir_screen.dart';
 import '../screens/connexion/connexion_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
+import '../screens/profil_screen.dart';
 import '../screens/splash_screen.dart';
+import '../services/api_client.dart';
+import '../services/profil_service.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/onboarding_view_model.dart';
+import '../view_models/profil_view_model.dart';
 
 /// Chemins de l'application.
 abstract final class AppRoutes {
@@ -15,6 +21,20 @@ abstract final class AppRoutes {
 
   /// Présentation du service (US01), accessible connecté ou non.
   static const onboarding = '/onboarding';
+
+  /// Profil du membre connecté (TS13).
+  static const profil = '/profil';
+
+  /// Écrans des autres TS, ouverts depuis le profil.
+  static const modifierProfil = '/profil/modifier'; // TS15
+  static const devenirConducteur = '/devenir-conducteur'; // TS17
+  static const vehicule = '/vehicules/:plaque'; // TS19
+  static String vehiculeDe(String plaque) =>
+      '/vehicules/${Uri.encodeComponent(plaque)}';
+  static const avis = '/profil/avis';
+  static const preferences = '/profil/preferences';
+  static const parametres = '/parametres';
+  static const aide = '/aide';
 
   /// Routes accessibles sans être connecté.
   /// Toute route absente de cette liste est réservée aux membres connectés.
@@ -28,6 +48,11 @@ abstract final class AppRoutes {
 
 /// Crée le router ; [onboarding] doit déjà être initialisé.
 GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
+  GoRoute aVenir(String path, String titre, String tache) => GoRoute(
+    path: path,
+    builder: (context, state) => AVenirScreen(titre: titre, tache: tache),
+  );
+
   return GoRouter(
     initialLocation: AppRoutes.home,
     // Réévalue la redirection à chaque changement d'état (connexion, 401...).
@@ -71,6 +96,23 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
         path: AppRoutes.home,
         builder: (context, state) => const HomeScreen(),
       ),
+      // Le ViewModel est créé à l'ouverture de l'écran et charge /me.
+      GoRoute(
+        path: AppRoutes.profil,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) =>
+              ProfilViewModel(ProfilService(context.read<ApiClient>()))
+                ..charger(),
+          child: const ProfilScreen(),
+        ),
+      ),
+      aVenir(AppRoutes.modifierProfil, 'Modifier le profil', 'TS15'),
+      aVenir(AppRoutes.devenirConducteur, 'Devenir conducteur', 'TS17'),
+      aVenir(AppRoutes.vehicule, 'Mon véhicule', 'TS19'),
+      aVenir(AppRoutes.avis, 'Mes avis', 'à planifier'),
+      aVenir(AppRoutes.preferences, 'Préférences de voyage', 'à planifier'),
+      aVenir(AppRoutes.parametres, 'Paramètres', 'à planifier'),
+      aVenir(AppRoutes.aide, 'Aide & Support', 'à planifier'),
     ],
   );
 }

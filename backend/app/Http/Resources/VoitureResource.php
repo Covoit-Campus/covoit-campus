@@ -29,6 +29,8 @@ class VoitureResource extends JsonResource
             'nb_places' => $this->nb_places,
             'vignette_critair' => $this->vignette_critair,
             'photo_url_voiture' => $this->photo_url_voiture,
+            // vrai pour le proprietaire : l'appli affiche alors modifier et supprimer (VoiturePolicy)
+            'peut_modifier' => (bool) $request->user()?->can('update', $this->resource),
         ];
     }
 }
