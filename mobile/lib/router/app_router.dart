@@ -1,20 +1,23 @@
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../models/profil.dart';
 import '../screens/a_venir_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/login_screen.dart';
+import '../screens/modifier_profil_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/profil_screen.dart';
 import '../screens/splash_screen.dart';
+import '../screens/vehicule_screen.dart';
 import '../services/api_client.dart';
 import '../services/profil_service.dart';
+import '../services/vehicule_service.dart';
 import '../view_models/auth_view_model.dart';
+import '../view_models/modifier_profil_view_model.dart';
 import '../view_models/onboarding_view_model.dart';
 import '../view_models/profil_view_model.dart';
-import '../models/profil.dart';
-import '../screens/modifier_profil_screen.dart';
-import '../view_models/modifier_profil_view_model.dart';
+import '../view_models/vehicule_view_model.dart';
 
 /// Chemins de l'application.
 abstract final class AppRoutes {
@@ -117,7 +120,17 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
         ),
       ),
       aVenir(AppRoutes.devenirConducteur, 'Devenir conducteur', 'TS17'),
-      aVenir(AppRoutes.vehicule, 'Mon véhicule', 'TS19'),
+      // Fiche véhicule (TS19), chargée à l'ouverture depuis sa plaque.
+      GoRoute(
+        path: AppRoutes.vehicule,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => VehiculeViewModel(
+            VehiculeService(context.read<ApiClient>()),
+            state.pathParameters['plaque']!,
+          )..charger(),
+          child: const VehiculeScreen(),
+        ),
+      ),
       aVenir(AppRoutes.avis, 'Mes avis', 'à planifier'),
       aVenir(AppRoutes.preferences, 'Préférences de voyage', 'à planifier'),
       aVenir(AppRoutes.parametres, 'Paramètres', 'à planifier'),
