@@ -1,0 +1,201 @@
+/* Pages Keycloak aux couleurs de Covoit'Campus.
+   Mêmes valeurs que mobile/lib/theme/app_colors.dart. */
+:root {
+  --primary: #2c7a4b;
+  --primary-hover: #236340;
+  --primary-light: #e6f5ee;
+  --background: #f8fafc;
+  --white: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --border: #e2e8f0;
+  --error: #dc2626;
+  --error-light: #fee2e2;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+.cc-body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text-primary);
+  font: 14px/1.5 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+.cc-page {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+/* Logo : carré vert, voiture blanche, nom de l'application */
+.cc-marque {
+  margin-bottom: 24px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+.cc-marque::before {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 10px;
+  border-radius: 16px;
+  background: var(--primary) url("../img/logo.webp") center / 44px no-repeat;
+}
+.cc-marque strong { color: var(--primary); }
+
+/* Le pied de page est dans la carte côté Keycloak, mais affiché dessous. */
+.cc-carte {
+  position: relative;
+  margin-bottom: 56px;
+  padding: 24px 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+}
+.cc-pied {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 16px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+.cc-masque { display: none; }
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.cc-sous-titre,
+.instruction { color: var(--text-secondary); }
+.cc-sous-titre { margin: -12px 0 20px; }
+.instruction { margin: 0 0 16px; overflow-wrap: anywhere; }
+
+/* Champs */
+.cc-groupe { margin-bottom: 16px; }
+.cc-label {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.cc-champ {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* en dessous, certains navigateurs zooment sur le champ */
+}
+.cc-champ[aria-invalid="true"] { border-color: var(--error); }
+.cc-champ-groupe { position: relative; }
+.cc-champ-groupe .cc-champ { padding-right: 52px; }
+.cc-erreur,
+.cc-aide {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.cc-erreur { color: var(--error); }
+.cc-aide { color: var(--text-secondary); }
+
+/* Afficher / cacher le mot de passe */
+.cc-oeil {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.cc-oeil i {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: auto;
+  background: currentColor;
+  -webkit-mask: var(--icone) center / contain no-repeat;
+  mask: var(--icone) center / contain no-repeat;
+}
+.cc-oeil-ouvert { --icone: url("../img/oeil.svg"); }
+.cc-oeil-barre { --icone: url("../img/oeil-barre.svg"); }
+
+/* Boutons et liens */
+.cc-bouton {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cc-bouton-principal { background: var(--primary); color: var(--white); }
+.cc-bouton-principal:hover { background: var(--primary-hover); }
+.cc-bouton-secondaire { border-color: var(--border); background: var(--white); color: var(--text-primary); }
+.cc-bouton:disabled { opacity: 0.6; }
+
+a { color: var(--primary); }
+.cc-liens a,
+.cc-info a {
+  display: inline-block;
+  padding: 10px 4px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.cc-liens { margin: 8px 0 0; text-align: center; }
+#kc-info-message a,
+#kc-error-message a {
+  display: block;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.cc-info { color: var(--text-secondary); text-align: center; }
+a:hover { text-decoration: underline; }
+
+.cc-champ:focus-visible,
+.cc-bouton:focus-visible,
+.cc-oeil:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Messages de Keycloak */
+.cc-alerte {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--primary-light);
+}
+.cc-alerte + .cc-sous-titre { margin-top: 0; }
+.cc-alerte.alert-error { background: var(--error-light); }
