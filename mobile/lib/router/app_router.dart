@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 
+import '../screens/connexion/connexion_screen.dart';
 import '../screens/home_screen.dart';
-import '../screens/login_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/splash_screen.dart';
 import '../view_models/auth_view_model.dart';
@@ -19,6 +19,11 @@ abstract final class AppRoutes {
   /// Routes accessibles sans être connecté.
   /// Toute route absente de cette liste est réservée aux membres connectés.
   static const publiques = {login, onboarding};
+
+  /// Accueil correspondant au rôle du membre connecté.
+  /// Un seul accueil existe pour l'instant : ceux des administrateurs
+  /// seront à ajouter ici.
+  static String accueilPour(String? role) => home;
 }
 
 /// Crée le router ; [onboarding] doit déjà être initialisé.
@@ -44,7 +49,9 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
               : AppRoutes.login,
         // Connecté : inutile de rester sur la connexion ou le splash.
         AuthStatus.connecte =>
-          surSplash || location == AppRoutes.login ? AppRoutes.home : null,
+          surSplash || location == AppRoutes.login
+              ? AppRoutes.accueilPour(auth.utilisateur?.role)
+              : null,
       };
     },
     routes: [
@@ -54,7 +61,7 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) => const ConnexionScreen(),
       ),
       GoRoute(
         path: AppRoutes.onboarding,

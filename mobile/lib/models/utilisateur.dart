@@ -5,12 +5,19 @@ class Utilisateur {
     required this.nom,
     required this.prenom,
     required this.email,
+    this.role = roleMembre,
   });
+
+  /// Rôle par défaut (valeur de role_utilisateur côté backend).
+  static const roleMembre = 'membre';
 
   final int id;
   final String nom;
   final String prenom;
   final String email;
+
+  /// Rôle donné par le backend, utilisé pour choisir l'accueil.
+  final String role;
 
   String get nomComplet => '$prenom $nom';
 
@@ -23,6 +30,7 @@ class Utilisateur {
       nom: json['nom'] as String,
       prenom: json['prenom'] as String,
       email: (json['email'] ?? json['email_universitaire']) as String,
+      role: json['role_utilisateur'] as String? ?? roleMembre,
     );
   }
 }
