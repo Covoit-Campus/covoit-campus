@@ -6,6 +6,7 @@ import '../screens/a_venir_screen.dart';
 import '../screens/connexion/connexion_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/modifier_profil_screen.dart';
+import '../screens/navigation_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/profil_screen.dart';
 import '../screens/splash_screen.dart';
@@ -24,6 +25,11 @@ abstract final class AppRoutes {
   static const splash = '/splash';
   static const login = '/login';
   static const home = '/';
+
+  /// Onglets de la barre de navigation, avec [home] et [profil].
+  static const publier = '/publier';
+  static const trajets = '/trajets';
+  static const messages = '/messages';
 
   /// Présentation du service (US01), accessible connecté ou non.
   static const onboarding = '/onboarding';
@@ -58,6 +64,9 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
     path: path,
     builder: (context, state) => AVenirScreen(titre: titre, tache: tache),
   );
+
+  StatefulShellBranch onglet(GoRoute route) =>
+      StatefulShellBranch(routes: [route]);
 
   return GoRouter(
     initialLocation: AppRoutes.home,
@@ -98,19 +107,33 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
         path: AppRoutes.onboarding,
         builder: (context, state) => const OnboardingScreen(),
       ),
-      GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) => const HomeScreen(),
-      ),
-      // Le ViewModel est créé à l'ouverture de l'écran et charge /me.
-      GoRoute(
-        path: AppRoutes.profil,
-        builder: (context, state) => ChangeNotifierProvider(
-          create: (context) =>
-              ProfilViewModel(ProfilService(context.read<ApiClient>()))
-                ..charger(),
-          child: const ProfilScreen(),
-        ),
+      // Écrans avec la barre d'onglets. Chaque onglet garde son état quand
+      // on en change. L'ordre est celui de NavigationScreen.
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => NavigationScreen(shell: shell),
+        branches: [
+          onglet(
+            GoRoute(
+              path: AppRoutes.home,
+              builder: (context, state) => const HomeScreen(),
+            ),
+          ),
+          onglet(aVenir(AppRoutes.publier, 'Publier un trajet', 'à planifier')),
+          onglet(aVenir(AppRoutes.trajets, 'Mes trajets', 'à planifier')),
+          onglet(aVenir(AppRoutes.messages, 'Messages', 'à planifier')),
+          onglet(
+            // Le ViewModel est créé à l'ouverture de l'écran et charge /me.
+            GoRoute(
+              path: AppRoutes.profil,
+              builder: (context, state) => ChangeNotifierProvider(
+                create: (context) =>
+                    ProfilViewModel(ProfilService(context.read<ApiClient>()))
+                      ..charger(),
+                child: const ProfilScreen(),
+              ),
+            ),
+          ),
+        ],
       ),
       // Formulaire de modification (TS15). Le profil à modifier est passé
       // par « extra » depuis l'écran Profil ; sans lui, retour au profil.
