@@ -7,7 +7,8 @@ import '../widgets/bouton_deconnexion.dart';
 
 /// Écran Paramètres (TS11, maquette « parametres-deconnexion »).
 ///
-/// Seule différence avec la maquette : « Se déconnecter » est en rouge.
+/// Différences avec la maquette : « Se déconnecter » est en rouge, et
+/// « Aide & Support » reste seulement dans le menu du profil.
 class ParametresScreen extends StatelessWidget {
   const ParametresScreen({super.key});
 
@@ -46,11 +47,6 @@ class ParametresScreen extends StatelessWidget {
           _Section(
             titre: 'Sécurité & infos',
             entrees: [
-              _Entree(
-                icone: Icons.help_outline,
-                titre: 'Aide & Support',
-                onTap: () => context.push(AppRoutes.aide),
-              ),
               _Entree(
                 icone: Icons.delete_outline,
                 titre: 'Suppression du compte',

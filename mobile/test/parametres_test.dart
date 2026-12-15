@@ -76,9 +76,7 @@ void main() {
   bool deconnexionEnvoyee() =>
       requetes.any((r) => r.url.path == '/api/v1/auth/logout');
 
-  testWidgets('mêmes entrées que la maquette, déconnexion en rouge', (
-    tester,
-  ) async {
+  testWidgets('entrées des Paramètres, déconnexion en rouge', (tester) async {
     await ouvrirParametres(tester);
 
     expect(barre, findsOneWidget);
@@ -87,7 +85,6 @@ void main() {
     const entrees = [
       'Notifications',
       'Confidentialité & sécurité',
-      'Aide & Support',
       'Suppression du compte',
     ];
     expect(find.byType(ListTile), findsNWidgets(entrees.length));
