@@ -64,9 +64,9 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// Menu absent de la maquette : il garde l'accès au profil, à la
-/// présentation (US01) et à la déconnexion tant que l'écran Paramètres
-/// (TS11) n'existe pas.
+/// Menu absent de la maquette : il garde l'accès à la présentation (US01)
+/// et à la déconnexion tant que l'écran Paramètres (TS11) n'existe pas.
+/// Le profil s'ouvre depuis la barre d'onglets.
 class _MenuCompte extends StatelessWidget {
   const _MenuCompte();
 
@@ -77,10 +77,6 @@ class _MenuCompte extends StatelessWidget {
       icon: const Icon(Icons.more_vert),
       onSelected: (action) => action(),
       itemBuilder: (_) => [
-        PopupMenuItem(
-          value: () => context.push(AppRoutes.profil),
-          child: const Text('Mon profil'),
-        ),
         PopupMenuItem(
           value: () => context.push(AppRoutes.onboarding),
           child: const Text("Découvrir Covoit'Campus"),

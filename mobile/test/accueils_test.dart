@@ -74,7 +74,6 @@ void main() {
     await verifierAccessibilite(tester);
 
     await toucher(tester, find.byTooltip('Mon compte'));
-    expect(find.text('Mon profil'), findsOneWidget);
     expect(find.text("Découvrir Covoit'Campus"), findsOneWidget);
 
     await toucher(tester, find.text('Se déconnecter'));
