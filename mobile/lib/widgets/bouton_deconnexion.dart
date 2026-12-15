@@ -30,10 +30,10 @@ class _BoutonDeconnexionState extends State<BoutonDeconnexion> {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton.icon(
+    return FilledButton(
       style: FilledButton.styleFrom(backgroundColor: AppColors.error),
       onPressed: _enCours ? null : _deconnecter,
-      icon: _enCours
+      child: _enCours
           ? const SizedBox.square(
               dimension: 18,
               child: CircularProgressIndicator(
@@ -41,8 +41,7 @@ class _BoutonDeconnexionState extends State<BoutonDeconnexion> {
                 semanticsLabel: 'Déconnexion en cours',
               ),
             )
-          : const Icon(Icons.logout),
-      label: const Text('Se déconnecter'),
+          : const Text('Se déconnecter'),
     );
   }
 }

@@ -11,6 +11,7 @@ abstract final class AppColors {
   static const textSecondary = Color(0xFF64748B); // Texte secondaire
   static const border = Color(0xFFE2E8F0); // Bordures
   static const error = Color(0xFFDC2626); // Erreur
+  static const errorText = Color(0xFFB91C1C); // Texte d'erreur
   static const errorLight = Color(0xFFFEE2E2); // Fond de l'icône d'erreur
   static const warning = Color(0xFFC2410C); // Avertissement
   static const warningLight = Color(0xFFFFEDD5); // Fond d'avertissement

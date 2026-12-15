@@ -18,6 +18,7 @@ import 'helpers/faux_backend.dart';
 void main() {
   late List<http.Request> requetes;
   late bool sessionExpiree;
+  late ApiClient client;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
@@ -32,10 +33,7 @@ void main() {
   }
 
   /// Ouvre l'application connectée, sur l'écran Paramètres.
-  Future<void> ouvrirParametres(
-    WidgetTester tester, {
-    List<Map<String, Object?>> voitures = const [],
-  }) async {
+  Future<void> ouvrirParametres(WidgetTester tester) async {
     // Taille d'un petit téléphone (360 x 800).
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
@@ -43,10 +41,9 @@ void main() {
 
     final tokenStorage = TokenStorage();
     await tokenStorage.save('abc');
-    final client = ApiClient(
+    client = ApiClient(
       tokenStorage: tokenStorage,
       httpClient: fauxBackend(
-        voitures: voitures,
         requetes: requetes,
         sessionExpiree: () => sessionExpiree,
       ),
@@ -79,14 +76,21 @@ void main() {
   bool deconnexionEnvoyee() =>
       requetes.any((r) => r.url.path == '/api/v1/auth/logout');
 
-  testWidgets("entrées de la V1, avec la barre d'onglets", (tester) async {
+  testWidgets('mêmes entrées que la maquette, déconnexion en rouge', (
+    tester,
+  ) async {
     await ouvrirParametres(tester);
 
     expect(barre, findsOneWidget);
-    expect(find.text('Mon profil'), findsOneWidget);
-    expect(find.text('Devenir conducteur'), findsOneWidget);
-    expect(find.text("Découvrir Covoit'Campus"), findsOneWidget);
-    expect(find.byType(ListTile), findsNWidgets(3));
+    expect(find.text('MON COMPTE'), findsOneWidget);
+    expect(find.text('SÉCURITÉ & INFOS'), findsOneWidget);
+    const entrees = [
+      'Notifications',
+      'Confidentialité & sécurité',
+      'Aide & Support',
+      'Suppression du compte',
+    ];
+    expect(find.byType(ListTile), findsNWidgets(entrees.length));
     expect(
       tester
           .widget<FilledButton>(boutonDeconnexion)
@@ -97,27 +101,49 @@ void main() {
     );
     await verifierAccessibilite(tester);
 
-    await toucher(tester, find.text("Découvrir Covoit'Campus"));
-    expect(find.text('Passer'), findsOneWidget);
-    // Connecté : aucun bandeau de déconnexion.
-    expect(find.text(AuthViewModel.messageAuRevoir), findsNothing);
+    // Chaque entrée ouvre sa page.
+    for (final entree in entrees) {
+      await toucher(tester, find.text(entree));
+      expect(barre, findsNothing);
+      await toucher(tester, find.byType(BackButton));
+      expect(find.text('MON COMPTE'), findsOneWidget);
+    }
   });
 
-  testWidgets('avec un véhicule : son nom', (tester) async {
-    await ouvrirParametres(
-      tester,
-      voitures: [
-        {
-          'plaque_immatriculation': 'AB-123-CD',
-          'marque': 'Renault',
-          'modele': 'Clio',
-        },
-      ],
-    );
+  testWidgets('suppression du compte : conséquences puis accord explicite', (
+    tester,
+  ) async {
+    await ouvrirParametres(tester);
+    await toucher(tester, find.text('Suppression du compte'));
 
-    expect(find.text('Mon véhicule'), findsOneWidget);
-    expect(find.text('Renault Clio'), findsOneWidget);
-    expect(find.text('Devenir conducteur'), findsNothing);
+    expect(find.text('Attention : action irréversible'), findsOneWidget);
+    expect(find.textContaining('définitivement effacés'), findsOneWidget);
+    expect(find.textContaining('seront annulés'), findsOneWidget);
+    expect(find.textContaining('véhicule'), findsOneWidget);
+    await verifierAccessibilite(tester);
+
+    final supprimer = find.widgetWithText(
+      FilledButton,
+      'Supprimer définitivement mon compte',
+    );
+    final conserver = find.text('Conserver mon compte');
+    await tester.scrollUntilVisible(conserver, 100);
+    expect(tester.widget<FilledButton>(supprimer).enabled, isFalse);
+
+    await toucher(tester, find.byType(Checkbox));
+    expect(tester.widget<FilledButton>(supprimer).enabled, isTrue);
+
+    // Pas encore de suppression dans l'API : l'appli ne prétend rien.
+    final avant = requetes.length;
+    await toucher(tester, supprimer);
+    expect(find.textContaining("n'a pas été supprimé"), findsOneWidget);
+    expect(requetes.length, avant);
+    expect(await TokenStorage().read(), 'abc');
+
+    // Le message, en bas de l'écran, disparaît tout seul.
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await toucher(tester, conserver);
+    expect(find.text('MON COMPTE'), findsOneWidget);
   });
 
   testWidgets("retour au profil : bouton d'Android et onglet", (tester) async {
@@ -176,10 +202,12 @@ void main() {
     await ouvrirParametres(tester);
 
     sessionExpiree = true;
-    // Le véhicule recharge /me à chaque ouverture des Paramètres.
-    await tester.binding.handlePopRoute();
+    // N'importe quel appel refusé suffit.
+    await expectLater(
+      client.get('/v1/me'),
+      throwsA(isA<UnauthorizedException>()),
+    );
     await tester.pumpAndSettle();
-    await toucher(tester, find.text('Paramètres'));
 
     expect(find.text(AuthViewModel.messageSessionExpiree), findsOneWidget);
     expect(barre, findsNothing);

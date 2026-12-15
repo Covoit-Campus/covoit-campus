@@ -4,12 +4,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 /// Faux backend qui répond aux routes utilisées par l'application.
-/// [role] : rôle du compte connecté. [voitures] : véhicules du profil.
+/// [role] : rôle du compte connecté.
 /// [requetes] reçoit chaque appel. Quand [sessionExpiree] renvoie vrai,
 /// l'API répond 401 à tout.
 MockClient fauxBackend({
   String role = 'membre',
-  List<Map<String, Object?>> voitures = const [],
   List<http.Request>? requetes,
   bool Function()? sessionExpiree,
 }) {
@@ -60,7 +59,6 @@ MockClient fauxBackend({
               'email_universitaire': 'test@etud.univ-pau.fr',
               'type_membre': 'étudiant',
               'universite': {'id_universite': 1, 'nom_univ': 'UPPA'},
-              'voitures': voitures,
             },
           }),
           200,

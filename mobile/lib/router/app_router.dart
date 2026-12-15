@@ -14,6 +14,7 @@ import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/parametres_screen.dart';
 import '../screens/profil_screen.dart';
 import '../screens/splash_screen.dart';
+import '../screens/supprimer_compte_screen.dart';
 import '../screens/vehicule_screen.dart';
 import '../services/api_client.dart';
 import '../services/profil_service.dart';
@@ -50,6 +51,8 @@ abstract final class AppRoutes {
   static const avis = '/profil/avis';
   static const preferences = '/profil/preferences';
   static const parametres = '/parametres'; // TS11
+  static const confidentialite = '$parametres/confidentialite';
+  static const supprimerCompte = '$parametres/supprimer-compte';
   static const aide = '/aide';
   static const notifications = '/notifications';
 
@@ -170,12 +173,7 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
             // Paramètres (TS11) : garde la barre d'onglets, comme la maquette.
             GoRoute(
               path: AppRoutes.parametres,
-              builder: (context, state) => ChangeNotifierProvider(
-                create: (context) =>
-                    ProfilViewModel(ProfilService(context.read<ApiClient>()))
-                      ..charger(),
-                child: const ParametresScreen(),
-              ),
+              builder: (context, state) => const ParametresScreen(),
             ),
           ),
         ],
@@ -208,6 +206,15 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
       ),
       aVenir(AppRoutes.avis, 'Mes avis', 'à planifier'),
       aVenir(AppRoutes.preferences, 'Préférences de voyage', 'à planifier'),
+      aVenir(
+        AppRoutes.confidentialite,
+        'Confidentialité & sécurité',
+        'à planifier',
+      ),
+      GoRoute(
+        path: AppRoutes.supprimerCompte,
+        builder: (context, state) => const SupprimerCompteScreen(),
+      ),
       aVenir(AppRoutes.aide, 'Aide & Support', 'à planifier'),
       aVenir(AppRoutes.notifications, 'Notifications', 'à planifier'),
       // Administrateur d'établissement : /me donne le nom de son université.
