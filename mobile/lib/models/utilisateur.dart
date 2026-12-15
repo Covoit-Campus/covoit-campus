@@ -10,6 +10,8 @@ class Utilisateur {
 
   /// Rôle par défaut (valeur de role_utilisateur côté backend).
   static const roleMembre = 'membre';
+  static const roleAdminEtablissement = 'admin_etablissement';
+  static const roleAdminApp = 'admin_app';
 
   final int id;
   final String nom;

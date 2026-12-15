@@ -49,6 +49,7 @@ class DevController extends Controller
                 'nom' => $utilisateur->nom,
                 'prenom' => $utilisateur->prenom,
                 'email' => $utilisateur->email_universitaire,
+                'role_utilisateur' => $utilisateur->role_utilisateur,
             ],
         ]);
     }
