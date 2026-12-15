@@ -24,7 +24,7 @@ MockClient fauxBackend({String role = 'membre'}) {
         return http.Response(
           jsonEncode({
             'token': 'abc',
-            'utilisateur': {'id': 1, ...utilisateur},
+            'utilisateur': {'id': 1, 'role_utilisateur': role, ...utilisateur},
           }),
           200,
         );

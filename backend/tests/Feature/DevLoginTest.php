@@ -26,6 +26,22 @@ class DevLoginTest extends TestCase
             ->assertJsonPath('email_universitaire', 'test@etud.univ-pau.fr');
     }
 
+    public function test_dev_login_renvoie_le_role_du_compte(): void
+    {
+        $this->seed(UniversiteSeeder::class);
+
+        $this->postJson('/api/v1/dev/login')
+            ->assertOk()
+            ->assertJsonPath('utilisateur.role_utilisateur', Utilisateur::ROLE_MEMBRE);
+
+        // role change a la main en base pour tester l'accueil des administrateurs
+        Utilisateur::query()->update(['role_utilisateur' => Utilisateur::ROLE_ADMIN_APP]);
+
+        $this->postJson('/api/v1/dev/login')
+            ->assertOk()
+            ->assertJsonPath('utilisateur.role_utilisateur', Utilisateur::ROLE_ADMIN_APP);
+    }
+
     public function test_dev_login_ne_cree_pas_deux_fois_l_utilisateur(): void
     {
         $this->seed(UniversiteSeeder::class);

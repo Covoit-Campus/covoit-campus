@@ -120,6 +120,16 @@ void main() {
     expect(find.textContaining('arrive bientôt'), findsOneWidget);
   });
 
+  testWidgets("connexion en mode dev : accueil du rôle sans relancer l'appli", (
+    tester,
+  ) async {
+    await lancerApp(tester, 'admin_app');
+    await toucher(tester, find.text('Se déconnecter'));
+
+    await toucher(tester, find.text('Se connecter (mode dev)'));
+    expect(find.text("ADMINISTRATEUR DE L'APPLICATION"), findsOneWidget);
+  });
+
   testWidgets("un membre ne peut pas ouvrir l'administration", (tester) async {
     await lancerApp(tester, 'membre');
 
