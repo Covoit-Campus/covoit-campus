@@ -35,6 +35,43 @@ class ErrorMessage extends StatelessWidget {
   }
 }
 
+/// Message de réussite affiché dans un écran. Lu à voix haute par TalkBack.
+class SuccessMessage extends StatelessWidget {
+  const SuccessMessage(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.check_circle_outline,
+              color: AppColors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(color: AppColors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Messages temporaires affichés en bas de l'écran.
 abstract final class AppSnackBar {
   static void erreur(BuildContext context, String message) =>

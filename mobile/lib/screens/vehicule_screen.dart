@@ -7,7 +7,12 @@ import '../widgets/fiche_vehicule.dart';
 
 /// Écran « Mon véhicule », ouvert depuis le profil (US37, maquettes 111 et 112).
 class VehiculeScreen extends StatelessWidget {
-  const VehiculeScreen({super.key});
+  const VehiculeScreen({super.key, this.vientDEtreAjoute = false});
+
+  static const messageAjoute = 'Votre véhicule a bien été enregistré.';
+
+  /// Vrai juste après l'ajout : affiche la confirmation (maquette 110).
+  final bool vientDEtreAjoute;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +50,7 @@ class VehiculeScreen extends StatelessWidget {
           child: FicheVehicule(
             vehicule: fiche!.vehicule,
             peutModifier: fiche.peutModifier,
+            messageSucces: vientDEtreAjoute ? messageAjoute : null,
             // Modification et suppression arrivent en V2.
             onModifier: () => _bientot(context),
             onSupprimer: () => _bientot(context),

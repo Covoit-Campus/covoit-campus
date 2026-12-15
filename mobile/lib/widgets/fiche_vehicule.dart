@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/vehicule.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_messages.dart';
 
 /// Fiche d'un véhicule (maquettes 111 et 112, US37).
 ///
@@ -15,12 +16,16 @@ class FicheVehicule extends StatelessWidget {
     this.peutModifier = false,
     this.onModifier,
     this.onSupprimer,
+    this.messageSucces,
   });
 
   final Vehicule vehicule;
   final bool peutModifier;
   final VoidCallback? onModifier;
   final VoidCallback? onSupprimer;
+
+  /// Confirmation affichée au-dessus des actions (maquette 110).
+  final String? messageSucces;
 
   @override
   Widget build(BuildContext context) {
@@ -62,8 +67,12 @@ class FicheVehicule extends StatelessWidget {
                   ),
                 ),
               ),
-              if (peutModifier) ...[
+              if (messageSucces != null) ...[
                 const SizedBox(height: 24),
+                SuccessMessage(messageSucces!),
+              ],
+              if (peutModifier) ...[
+                SizedBox(height: messageSucces == null ? 24 : 12),
                 FilledButton.icon(
                   onPressed: onModifier,
                   icon: const Icon(Icons.edit_outlined),

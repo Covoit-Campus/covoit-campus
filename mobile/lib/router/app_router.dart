@@ -6,7 +6,9 @@ import '../models/utilisateur.dart';
 import '../screens/a_venir_screen.dart';
 import '../screens/admin/admin_accueil_screen.dart';
 import '../screens/admin/admin_etablissement_accueil_screen.dart';
+import '../screens/ajouter_vehicule_screen.dart';
 import '../screens/connexion/connexion_screen.dart';
+import '../screens/devenir_conducteur_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/modifier_profil_screen.dart';
 import '../screens/navigation_screen.dart';
@@ -19,6 +21,7 @@ import '../screens/vehicule_screen.dart';
 import '../services/api_client.dart';
 import '../services/profil_service.dart';
 import '../services/vehicule_service.dart';
+import '../view_models/ajouter_vehicule_view_model.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/modifier_profil_view_model.dart';
 import '../view_models/onboarding_view_model.dart';
@@ -45,6 +48,7 @@ abstract final class AppRoutes {
   /// Écrans des autres TS, ouverts depuis le profil.
   static const modifierProfil = '/profil/modifier'; // TS15
   static const devenirConducteur = '/devenir-conducteur'; // TS17
+  static const ajouterVehicule = '$devenirConducteur/vehicule';
   static const vehicule = '/vehicules/:plaque'; // TS19
   static String vehiculeDe(String plaque) =>
       '/vehicules/${Uri.encodeComponent(plaque)}';
@@ -192,8 +196,23 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
           child: const ModifierProfilScreen(),
         ),
       ),
-      aVenir(AppRoutes.devenirConducteur, 'Devenir conducteur', 'TS17'),
+      // Devenir conducteur (TS17). Les deux écrans renvoient la plaque du
+      // véhicule ajouté, ou null si l'utilisateur renonce.
+      GoRoute(
+        path: AppRoutes.devenirConducteur,
+        builder: (context, state) => const DevenirConducteurScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.ajouterVehicule,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => AjouterVehiculeViewModel(
+            VehiculeService(context.read<ApiClient>()),
+          ),
+          child: const AjouterVehiculeScreen(),
+        ),
+      ),
       // Fiche véhicule (TS19), chargée à l'ouverture depuis sa plaque.
+      // « extra » vaut true juste après l'ajout du véhicule (TS17).
       GoRoute(
         path: AppRoutes.vehicule,
         builder: (context, state) => ChangeNotifierProvider(
@@ -201,7 +220,7 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
             VehiculeService(context.read<ApiClient>()),
             state.pathParameters['plaque']!,
           )..charger(),
-          child: const VehiculeScreen(),
+          child: VehiculeScreen(vientDEtreAjoute: state.extra == true),
         ),
       ),
       aVenir(AppRoutes.avis, 'Mes avis', 'à planifier'),
