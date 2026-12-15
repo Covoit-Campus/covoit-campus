@@ -34,7 +34,7 @@ class HomeScreen extends StatelessWidget {
             icon: const Icon(Icons.notifications_outlined),
             onPressed: () => context.push(AppRoutes.notifications),
           ),
-          const _MenuCompte(),
+          const SizedBox(width: 8),
         ],
       ),
       body: ListView(
@@ -60,32 +60,6 @@ class HomeScreen extends StatelessWidget {
           const _RechercheAVenir(),
         ],
       ),
-    );
-  }
-}
-
-/// Menu absent de la maquette : il garde l'accès à la présentation (US01)
-/// et à la déconnexion tant que l'écran Paramètres (TS11) n'existe pas.
-/// Le profil s'ouvre depuis la barre d'onglets.
-class _MenuCompte extends StatelessWidget {
-  const _MenuCompte();
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<VoidCallback>(
-      tooltip: 'Mon compte',
-      icon: const Icon(Icons.more_vert),
-      onSelected: (action) => action(),
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: () => context.push(AppRoutes.onboarding),
-          child: const Text("Découvrir Covoit'Campus"),
-        ),
-        PopupMenuItem(
-          value: context.read<AuthViewModel>().logout,
-          child: const Text('Se déconnecter'),
-        ),
-      ],
     );
   }
 }

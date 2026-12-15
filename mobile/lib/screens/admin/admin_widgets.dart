@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
-import '../../view_models/auth_view_model.dart';
+import '../../widgets/bouton_deconnexion.dart';
 
 /// Structure commune aux deux accueils d'administration : bandeau du rôle,
 /// contenu, puis « Se déconnecter » en bas de l'écran.
@@ -39,17 +38,9 @@ class AdminAccueilLayout extends StatelessWidget {
           ...children,
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(16),
-        child: OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            backgroundColor: AppColors.white,
-            foregroundColor: AppColors.textPrimary,
-            side: const BorderSide(color: AppColors.border),
-          ),
-          onPressed: context.read<AuthViewModel>().logout,
-          child: const Text('Se déconnecter'),
-        ),
+      bottomNavigationBar: const SafeArea(
+        minimum: EdgeInsets.all(16),
+        child: BoutonDeconnexion(),
       ),
     );
   }

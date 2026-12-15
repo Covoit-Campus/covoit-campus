@@ -11,6 +11,7 @@ import '../screens/home_screen.dart';
 import '../screens/modifier_profil_screen.dart';
 import '../screens/navigation_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
+import '../screens/parametres_screen.dart';
 import '../screens/profil_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/vehicule_screen.dart';
@@ -48,7 +49,7 @@ abstract final class AppRoutes {
       '/vehicules/${Uri.encodeComponent(plaque)}';
   static const avis = '/profil/avis';
   static const preferences = '/profil/preferences';
-  static const parametres = '/parametres';
+  static const parametres = '/parametres'; // TS11
   static const aide = '/aide';
   static const notifications = '/notifications';
 
@@ -96,8 +97,8 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
     builder: (context, state) => AVenirScreen(titre: titre, tache: tache),
   );
 
-  StatefulShellBranch onglet(GoRoute route) =>
-      StatefulShellBranch(routes: [route]);
+  StatefulShellBranch onglet(GoRoute route, [GoRoute? autre]) =>
+      StatefulShellBranch(routes: [route, ?autre]);
 
   return GoRouter(
     initialLocation: AppRoutes.home,
@@ -111,11 +112,11 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
         // Session en cours de vérification : on attend sur le splash.
         AuthStatus.inconnu => surSplash ? null : AppRoutes.splash,
         // Non connecté : route privée (ou splash) -> présentation au premier
-        // lancement, connexion ensuite.
+        // lancement ou après une déconnexion (bandeau), connexion ensuite.
         AuthStatus.deconnecte =>
           AppRoutes.publiques.contains(location)
               ? null
-              : onboarding.doitAfficher
+              : onboarding.doitAfficher || auth.messageDeconnexion != null
               ? AppRoutes.onboarding
               : AppRoutes.login,
         // Connecté : inutile de rester sur la connexion ou le splash, et
@@ -166,6 +167,16 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
                 child: const ProfilScreen(),
               ),
             ),
+            // Paramètres (TS11) : garde la barre d'onglets, comme la maquette.
+            GoRoute(
+              path: AppRoutes.parametres,
+              builder: (context, state) => ChangeNotifierProvider(
+                create: (context) =>
+                    ProfilViewModel(ProfilService(context.read<ApiClient>()))
+                      ..charger(),
+                child: const ParametresScreen(),
+              ),
+            ),
           ),
         ],
       ),
@@ -197,7 +208,6 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
       ),
       aVenir(AppRoutes.avis, 'Mes avis', 'à planifier'),
       aVenir(AppRoutes.preferences, 'Préférences de voyage', 'à planifier'),
-      aVenir(AppRoutes.parametres, 'Paramètres', 'à planifier'),
       aVenir(AppRoutes.aide, 'Aide & Support', 'à planifier'),
       aVenir(AppRoutes.notifications, 'Notifications', 'à planifier'),
       // Administrateur d'établissement : /me donne le nom de son université.
