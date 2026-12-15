@@ -47,7 +47,7 @@ void main() {
     await lancerApp(tester);
 
     expect(find.text('Se connecter (mode dev)'), findsOneWidget);
-    expect(find.text('Bonjour Utilisateur'), findsNothing);
+    expect(find.text('Bonjour, Utilisateur 👋'), findsNothing);
   });
 
   testWidgets("connexion puis accès à l'accueil privé", (tester) async {
@@ -56,13 +56,13 @@ void main() {
     await tester.tap(find.text('Se connecter (mode dev)'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bonjour Utilisateur'), findsOneWidget);
+    expect(find.text('Bonjour, Utilisateur 👋'), findsOneWidget);
   });
 
   testWidgets('jeton déjà enregistré : session reprise', (tester) async {
     await tokenStorage.save('abc');
     await lancerApp(tester);
 
-    expect(find.text('Bonjour Utilisateur'), findsOneWidget);
+    expect(find.text('Bonjour, Utilisateur 👋'), findsOneWidget);
   });
 }

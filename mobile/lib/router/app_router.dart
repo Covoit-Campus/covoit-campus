@@ -2,7 +2,10 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/profil.dart';
+import '../models/utilisateur.dart';
 import '../screens/a_venir_screen.dart';
+import '../screens/admin/admin_accueil_screen.dart';
+import '../screens/admin/admin_etablissement_accueil_screen.dart';
 import '../screens/connexion/connexion_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/modifier_profil_screen.dart';
@@ -41,15 +44,43 @@ abstract final class AppRoutes {
   static const preferences = '/profil/preferences';
   static const parametres = '/parametres';
   static const aide = '/aide';
+  static const notifications = '/notifications';
+
+  /// Espace de l'administrateur d'établissement (maquette 89).
+  static const adminEtablissement = '/admin-etablissement';
+  static const adminUniversite = '$adminEtablissement/universite';
+  static const adminModifierUniversite = '$adminUniversite/modifier';
+  static const adminEtablissementAnalytique = '$adminEtablissement/analytique';
+
+  /// Espace de l'administrateur de l'application (maquette 96).
+  static const adminApp = '/admin';
+  static const adminUtilisateurs = '$adminApp/utilisateurs';
+  static const adminUniversites = '$adminApp/universites';
+  static const adminSignalements = '$adminApp/signalements';
+  static const adminAnalytique = '$adminApp/analytique';
 
   /// Routes accessibles sans être connecté.
   /// Toute route absente de cette liste est réservée aux membres connectés.
   static const publiques = {login, onboarding};
 
   /// Accueil correspondant au rôle du membre connecté.
-  /// Un seul accueil existe pour l'instant : ceux des administrateurs
-  /// seront à ajouter ici.
-  static String accueilPour(String? role) => home;
+  static String accueilPour(String? role) => switch (role) {
+    Utilisateur.roleAdminEtablissement => adminEtablissement,
+    Utilisateur.roleAdminApp => adminApp,
+    _ => home,
+  };
+
+  /// Vrai si [role] peut ouvrir [location]. Chaque accueil, et les pages
+  /// d'administration qui en dépendent, sont réservés à leur rôle.
+  /// Ce contrôle ne protège que l'affichage : l'API vérifie aussi les droits.
+  static bool autorisee(String location, String? role) {
+    for (final accueil in const [adminEtablissement, adminApp]) {
+      if (location == accueil || location.startsWith('$accueil/')) {
+        return accueilPour(role) == accueil;
+      }
+    }
+    return location != home || accueilPour(role) == home;
+  }
 }
 
 /// Crée le router ; [onboarding] doit déjà être initialisé.
@@ -78,9 +109,12 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
               : onboarding.doitAfficher
               ? AppRoutes.onboarding
               : AppRoutes.login,
-        // Connecté : inutile de rester sur la connexion ou le splash.
+        // Connecté : inutile de rester sur la connexion ou le splash, et
+        // chaque rôle a son propre accueil.
         AuthStatus.connecte =>
-          surSplash || location == AppRoutes.login
+          surSplash ||
+                  location == AppRoutes.login ||
+                  !AppRoutes.autorisee(location, auth.utilisateur?.role)
               ? AppRoutes.accueilPour(auth.utilisateur?.role)
               : null,
       };
@@ -142,6 +176,40 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
       aVenir(AppRoutes.preferences, 'Préférences de voyage', 'à planifier'),
       aVenir(AppRoutes.parametres, 'Paramètres', 'à planifier'),
       aVenir(AppRoutes.aide, 'Aide & Support', 'à planifier'),
+      aVenir(AppRoutes.notifications, 'Notifications', 'à planifier'),
+      // Administrateur d'établissement : /me donne le nom de son université.
+      GoRoute(
+        path: AppRoutes.adminEtablissement,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) =>
+              ProfilViewModel(ProfilService(context.read<ApiClient>()))
+                ..charger(),
+          child: const AdminEtablissementAccueilScreen(),
+        ),
+      ),
+      aVenir(
+        AppRoutes.adminUniversite,
+        "Informations de l'université",
+        'à planifier',
+      ),
+      aVenir(
+        AppRoutes.adminModifierUniversite,
+        "Modifier l'université",
+        'à planifier',
+      ),
+      aVenir(
+        AppRoutes.adminEtablissementAnalytique,
+        'Module analytique',
+        'à planifier',
+      ),
+      GoRoute(
+        path: AppRoutes.adminApp,
+        builder: (context, state) => const AdminAccueilScreen(),
+      ),
+      aVenir(AppRoutes.adminUtilisateurs, 'Utilisateurs', 'à planifier'),
+      aVenir(AppRoutes.adminUniversites, 'Universités', 'à planifier'),
+      aVenir(AppRoutes.adminSignalements, 'Signalements', 'à planifier'),
+      aVenir(AppRoutes.adminAnalytique, 'Module analytique', 'à planifier'),
     ],
   );
 }

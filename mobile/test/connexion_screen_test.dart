@@ -75,12 +75,12 @@ void main() {
 
     reponse.complete(Uri.parse('covoitcampus://auth?code=ok'));
     await tester.pumpAndSettle();
-    expect(find.text('Bonjour Utilisateur'), findsOneWidget);
+    expect(find.text('Bonjour, Utilisateur 👋'), findsOneWidget);
 
     // Relance de l'application avec le même stockage.
     await tester.pumpWidget(const SizedBox());
     await lancerApp(tester, FauxNavigateur());
-    expect(find.text('Bonjour Utilisateur'), findsOneWidget);
+    expect(find.text('Bonjour, Utilisateur 👋'), findsOneWidget);
   });
 
   testWidgets("création de compte : l'attente parle d'inscription", (
