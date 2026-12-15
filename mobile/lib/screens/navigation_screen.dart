@@ -45,7 +45,11 @@ class NavigationScreen extends StatelessWidget {
             unselectedFontSize: 12,
             selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold),
             currentIndex: shell.currentIndex,
-            onTap: shell.goBranch,
+            // Toucher l'onglet déjà ouvert ramène à sa première page.
+            onTap: (index) => shell.goBranch(
+              index,
+              initialLocation: index == shell.currentIndex,
+            ),
             items: [
               for (final onglet in _onglets)
                 BottomNavigationBarItem(

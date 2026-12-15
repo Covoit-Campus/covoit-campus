@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import '../models/utilisateur.dart';
@@ -46,6 +48,9 @@ class AuthService {
   final ApiClient _client;
   final TokenStorage _tokenStorage;
   final NavigateurAuth _navigateur;
+
+  /// L'utilisateur ne doit pas attendre si le serveur ne répond pas.
+  static const _attenteDeconnexion = Duration(seconds: 5);
 
   static const _pageConnexion = '/auth/keycloak';
 
@@ -194,6 +199,22 @@ class AuthService {
     return Utilisateur.fromJson(data);
   }
 
-  /// Pas de route de déconnexion côté backend : on efface le jeton.
-  Future<void> logout() => _tokenStorage.clear();
+  /// Déconnexion (TS11) : l'API révoque le jeton et ferme la session
+  /// Keycloak, puis le jeton est effacé du téléphone.
+  ///
+  /// Sans réseau ou avec un jeton déjà expiré, on se déconnecte quand même.
+  Future<void> logout() async {
+    try {
+      await _client.post('/v1/auth/logout').timeout(_attenteDeconnexion);
+    } on ApiException {
+      // Rien à faire de plus : le jeton est effacé ci-dessous.
+    } on TimeoutException {
+      // Idem.
+    } finally {
+      await effacerJeton();
+    }
+  }
+
+  /// Efface le jeton du téléphone, sans appeler l'API.
+  Future<void> effacerJeton() => _tokenStorage.clear();
 }

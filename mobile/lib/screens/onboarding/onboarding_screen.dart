@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_logo.dart';
+import '../../view_models/auth_view_model.dart';
 import '../../view_models/onboarding_view_model.dart';
 import 'connexion_requise_sheet.dart';
 import 'onboarding_pages.dart';
@@ -43,7 +44,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// (le router renvoie à l'accueil un membre déjà connecté).
   Future<void> _allerALaConnexion() async {
     await context.read<OnboardingViewModel>().terminer();
-    if (mounted) context.go(AppRoutes.login);
+    if (mounted) _ouvrirConnexion();
+  }
+
+  /// Le message de déconnexion a été vu : il ne doit plus réapparaître.
+  void _ouvrirConnexion() {
+    context.read<AuthViewModel>().effacerMessageDeconnexion();
+    context.go(AppRoutes.login);
   }
 
   Future<void> _continuer() async {
@@ -51,7 +58,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final termine = await viewModel.continuer();
     if (!mounted) return;
     if (termine) {
-      context.go(AppRoutes.login);
+      _ouvrirConnexion();
     } else {
       await _pageController.animateToPage(
         viewModel.pageCourante,
@@ -69,12 +76,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<OnboardingViewModel>();
+    final message = context.watch<AuthViewModel>().messageDeconnexion;
 
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
         child: Column(
           children: [
+            if (message != null) BandeauDeconnexion(message),
             // Toute la largeur : « Passer » à droite, logo centré.
             SizedBox(
               width: double.infinity,

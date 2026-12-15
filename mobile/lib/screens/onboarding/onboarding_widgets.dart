@@ -235,3 +235,42 @@ class AvatarInitiales extends StatelessWidget {
     );
   }
 }
+
+/// Bandeau sombre affiché après une déconnexion (TS11, maquette
+/// « accueil-deconnecte-message »). Lu à voix haute par TalkBack.
+class BandeauDeconnexion extends StatelessWidget {
+  const BandeauDeconnexion(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.textPrimary,
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.notifications_outlined,
+              color: AppColors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(color: AppColors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

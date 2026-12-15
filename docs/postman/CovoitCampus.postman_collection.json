@@ -185,7 +185,7 @@
                 "logout"
               ]
             },
-            "description": "Supprime le jeton de cet appareil. Renvoie keycloak_logout_url, a ouvrir dans le navigateur pour fermer aussi la session Keycloak."
+            "description": "Supprime le jeton de cet appareil. Ferme aussi la session Keycloak de cette connexion."
           }
         }
       ]

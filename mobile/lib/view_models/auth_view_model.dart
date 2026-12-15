@@ -11,8 +11,13 @@ enum AuthStatus { inconnu, connecte, deconnecte }
 class AuthViewModel extends ChangeNotifier {
   AuthViewModel(this._authService, ApiClient apiClient) {
     // Gestion globale des 401 : n'importe quel appel API refusé déconnecte.
-    apiClient.onUnauthorized = _setDeconnecte;
+    apiClient.onUnauthorized = _sessionExpiree;
   }
+
+  static const messageAuRevoir =
+      "Vous êtes déconnecté. À bientôt sur Covoit'Campus !";
+  static const messageSessionExpiree =
+      'Votre session a expiré, reconnectez-vous.';
 
   final AuthService _authService;
 
@@ -20,11 +25,17 @@ class AuthViewModel extends ChangeNotifier {
   Utilisateur? _utilisateur;
   bool _isLoading = false;
   String? _errorMessage;
+  String? _messageDeconnexion;
+  bool _deconnexionEnCours = false;
 
   AuthStatus get status => _status;
   Utilisateur? get utilisateur => _utilisateur;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  /// Bandeau de l'accueil non identifié après une déconnexion (TS11),
+  /// ou null s'il n'y a rien à annoncer.
+  String? get messageDeconnexion => _messageDeconnexion;
   bool get estConnecte => _status == AuthStatus.connecte;
 
   /// Au démarrage : reprend la session si un jeton valide est enregistré.
@@ -34,13 +45,12 @@ class AuthViewModel extends ChangeNotifier {
       return;
     }
     try {
-      _utilisateur = await _authService.fetchCurrentUser();
-      _status = AuthStatus.connecte;
-      notifyListeners();
+      _setConnecte(await _authService.fetchCurrentUser());
+    } on UnauthorizedException {
+      // Jeton effacé par ApiClient, déconnexion faite par _sessionExpiree.
     } on ApiException catch (e) {
       // 403 : compte suspendu ou banni, le backend a révoqué le jeton.
-      if (e.statusCode == 403) await _authService.logout();
-      // 401 : jeton déjà effacé par ApiClient.
+      if (e.statusCode == 403) await _authService.effacerJeton();
       // Serveur injoignable : jeton gardé, on réessaiera au prochain lancement.
       _setDeconnecte();
     }
@@ -62,10 +72,8 @@ class AuthViewModel extends ChangeNotifier {
       await _authService.logout();
       return;
     }
-    _utilisateur = utilisateur;
     _errorMessage = null;
-    _status = AuthStatus.connecte;
-    notifyListeners();
+    _setConnecte(utilisateur);
   }
 
   /// Connexion de développement, sans Keycloak (backend en local).
@@ -74,8 +82,7 @@ class AuthViewModel extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      _utilisateur = await _authService.devLogin();
-      _status = AuthStatus.connecte;
+      _setConnecte(await _authService.devLogin());
     } on ApiException catch (e) {
       _errorMessage = e.message;
     } finally {
@@ -84,13 +91,41 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
+  /// Déconnexion demandée par l'utilisateur.
   Future<void> logout() async {
-    await _authService.logout();
-    _setDeconnecte();
+    _deconnexionEnCours = true;
+    try {
+      await _authService.logout();
+    } finally {
+      _deconnexionEnCours = false;
+      _setDeconnecte(message: messageAuRevoir);
+    }
   }
 
-  void _setDeconnecte() {
+  /// À appeler quand l'utilisateur quitte l'accueil non identifié.
+  void effacerMessageDeconnexion() {
+    if (_messageDeconnexion == null) return;
+    _messageDeconnexion = null;
+    notifyListeners();
+  }
+
+  /// Réponse 401 de l'API. Ignorée pendant une déconnexion volontaire
+  /// (logout() s'en charge) ou si personne n'est connecté.
+  void _sessionExpiree() {
+    if (_deconnexionEnCours || _status == AuthStatus.deconnecte) return;
+    _setDeconnecte(message: messageSessionExpiree);
+  }
+
+  void _setConnecte(Utilisateur utilisateur) {
+    _utilisateur = utilisateur;
+    _messageDeconnexion = null;
+    _status = AuthStatus.connecte;
+    notifyListeners();
+  }
+
+  void _setDeconnecte({String? message}) {
     _utilisateur = null;
+    _messageDeconnexion = message;
     _status = AuthStatus.deconnecte;
     notifyListeners();
   }

@@ -136,6 +136,9 @@ void main() {
     await auth.logout();
     await tester.pumpAndSettle();
     expect(barre, findsNothing);
+    // Accueil non identifié, puis écran de connexion.
+    await tester.tap(find.text('Passer'));
+    await tester.pumpAndSettle();
 
     prenom = 'Paul';
     await auth.loginDev();

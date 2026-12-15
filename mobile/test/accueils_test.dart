@@ -64,21 +64,24 @@ void main() {
     await expectLater(tester, meetsGuideline(textContrastGuideline));
   }
 
-  testWidgets('membre : accueil, menu du compte et déconnexion', (
-    tester,
-  ) async {
+  /// Touche « Se déconnecter » puis confirme. Renvoie ensuite à la connexion.
+  Future<void> seDeconnecter(WidgetTester tester) async {
+    await toucher(tester, find.text('Se déconnecter'));
+    await toucher(tester, find.text('Se déconnecter').last);
+    expect(find.text(AuthViewModel.messageAuRevoir), findsOneWidget);
+    await toucher(tester, find.text('Passer'));
+    expect(find.text('Créer un compte'), findsOneWidget);
+  }
+
+  testWidgets("membre : accueil sans menu du compte", (tester) async {
     await lancerApp(tester, 'membre');
 
     expect(find.text('Bonjour, Utilisateur 👋'), findsOneWidget);
     expect(find.text("Où vas-tu aujourd'hui ?"), findsOneWidget);
     await verifierAccessibilite(tester);
 
-    await toucher(tester, find.byTooltip('Mon compte'));
-    expect(find.text("Découvrir Covoit'Campus"), findsOneWidget);
-
-    await toucher(tester, find.text('Se déconnecter'));
-    expect(find.text('Créer un compte'), findsOneWidget);
-    expect(await TokenStorage().read(), isNull);
+    // La déconnexion est dans les Paramètres (TS11).
+    expect(find.byTooltip('Mon compte'), findsNothing);
   });
 
   testWidgets("administrateur d'établissement : son université et ses menus", (
@@ -96,8 +99,7 @@ void main() {
     expect(find.textContaining('arrive bientôt'), findsOneWidget);
     await toucher(tester, find.byType(BackButton));
 
-    await toucher(tester, find.text('Se déconnecter'));
-    expect(find.text('Créer un compte'), findsOneWidget);
+    await seDeconnecter(tester);
   });
 
   testWidgets("administrateur de l'application : tableau de bord", (
@@ -124,7 +126,7 @@ void main() {
     tester,
   ) async {
     await lancerApp(tester, 'admin_app');
-    await toucher(tester, find.text('Se déconnecter'));
+    await seDeconnecter(tester);
 
     await toucher(tester, find.text('Se connecter (mode dev)'));
     expect(find.text("ADMINISTRATEUR DE L'APPLICATION"), findsOneWidget);

@@ -11,6 +11,7 @@ use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request as RequeteGuzzle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as UtilisateurSocialite;
 use Mockery;
@@ -49,7 +50,7 @@ class ConnexionKeycloakTest extends TestCase
      *
      * @param  array<string, mixed>|\Throwable  $reponse
      */
-    private function simulerKeycloak(array|\Throwable $reponse): void
+    private function simulerKeycloak(array|\Throwable $reponse, ?string $refreshToken = null): void
     {
         $fournisseur = Mockery::mock(KeycloakProvider::class);
         $fournisseur->shouldReceive('redirectUrl')->andReturnSelf();
@@ -61,6 +62,7 @@ class ConnexionKeycloakTest extends TestCase
                 'id' => $reponse['sub'],
                 'email' => $reponse['email'],
             ]);
+            $utilisateur->refreshToken = $refreshToken;
             $fournisseur->shouldReceive('user')->andReturn($utilisateur);
         }
 
@@ -128,6 +130,20 @@ class ConnexionKeycloakTest extends TestCase
         // le deep link contient un code a usage unique, rattache a l'utilisateur
         $this->assertArrayHasKey('code', $parametres);
         $this->assertSame($utilisateur->id_utilisateur, Cache::get(ConnexionKeycloak::cleCode($parametres['code'])));
+    }
+
+    public function test_le_refresh_token_keycloak_est_garde_avec_le_jeton(): void
+    {
+        $this->simulerKeycloak($this->identite(), 'refresh-secret');
+
+        $parametres = $this->retourKeycloak();
+        // seul le code part dans le deep link
+        $this->assertSame(['code'], array_keys($parametres));
+
+        $this->postJson('/api/v1/auth/token', ['code' => $parametres['code']])->assertOk();
+
+        $enBase = Utilisateur::sole()->tokens()->sole()->getAttribute('jeton_keycloak');
+        $this->assertSame('refresh-secret', Crypt::decryptString($enBase));
     }
 
     public function test_connexion_suivante_ne_cree_pas_de_doublon(): void
