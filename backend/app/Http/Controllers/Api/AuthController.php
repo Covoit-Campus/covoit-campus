@@ -25,7 +25,8 @@ class AuthController extends Controller
      */
     public function token(EchangeCodeRequest $request, ConnexionKeycloak $connexion): JsonResponse
     {
-        $utilisateur = $connexion->echangerCode($request->validated('code'));
+        $code = $request->validated('code');
+        $utilisateur = $connexion->echangerCode($code);
 
         if ($utilisateur === null) {
             return response()->json(['message' => 'Code de connexion invalide ou expiré.'], 401);
@@ -43,6 +44,7 @@ class AuthController extends Controller
         $minutes = config('sanctum.expiration');
         $expireLe = $minutes ? now()->addMinutes((int) $minutes) : null;
         $jeton = $utilisateur->createToken($appareil, ['*'], $expireLe);
+        $jeton->accessToken->forceFill(['jeton_keycloak' => $connexion->reprendreJetonKeycloak($code)])->save();
 
         return response()->json([
             'token' => $jeton->plainTextToken,
@@ -56,8 +58,8 @@ class AuthController extends Controller
      * Se deconnecter.
      *
      * Supprime le jeton de cet appareil (les autres telephones du membre restent connectes).
-     * Renvoie aussi l'adresse de deconnexion de Keycloak : l'appli l'ouvre dans le navigateur integre
-     * pour fermer la session Keycloak, sinon la prochaine connexion se ferait sans mot de passe.
+     * Ferme aussi la session Keycloak de cette connexion, sinon la prochaine se ferait sans mot de passe.
+     * keycloak_logout_url reste renvoyee pour un client qui voudrait la fermer lui-meme dans un navigateur.
      *
      * 401 sans jeton valide.
      */
@@ -67,7 +69,13 @@ class AuthController extends Controller
         $utilisateur = $request->user();
 
         // seulement le jeton envoye avec cette requete
-        $utilisateur->currentAccessToken()->delete();
+        $jeton = $utilisateur->currentAccessToken();
+        $jetonKeycloak = $jeton->getAttribute('jeton_keycloak');
+        $jeton->delete();
+
+        if ($jetonKeycloak !== null) {
+            $connexion->fermerSessionKeycloak($jetonKeycloak);
+        }
 
         return response()->json([
             'message' => 'Vous êtes déconnecté.',

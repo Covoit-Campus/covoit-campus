@@ -68,7 +68,10 @@ class KeycloakController extends Controller
             return $this->retourErreur($e->raison);
         }
 
-        return $this->retourApp(['code' => $this->connexion->creerCodeUnique($utilisateur)]);
+        // le refresh token sert a fermer la session keycloak a la deconnexion, il ne sort jamais de l'api
+        $code = $this->connexion->creerCodeUnique($utilisateur, $identite->refreshToken);
+
+        return $this->retourApp(['code' => $code]);
     }
 
     /**

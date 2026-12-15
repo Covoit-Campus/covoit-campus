@@ -5,8 +5,13 @@ namespace App\Services;
 use App\Exceptions\ConnexionRefuseeException;
 use App\Models\Universite;
 use App\Models\Utilisateur;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -17,6 +22,9 @@ class ConnexionKeycloak
 {
     // duree de validite du code a usage unique (en secondes)
     const DUREE_CODE = 60;
+
+    // attente maximum de keycloak a la deconnexion (en secondes), plus courte que celle de l'appli
+    const DELAI_DECONNEXION = 3;
 
     /**
      * Retrouve l'utilisateur (ou le cree a sa premiere connexion) a partir de son identite Keycloak.
@@ -88,13 +96,18 @@ class ConnexionKeycloak
      * Cree le code a usage unique (valable 60 s) que l'appli echangera contre un jeton Sanctum (TS07).
      * Le jeton n'est jamais mis dans une adresse : seulement ce code.
      *
+     * @param  string|null  $jetonKeycloak  refresh token Keycloak, garde chiffre pour la deconnexion (TS11)
      * @return string le code a mettre dans le deep link
      */
-    public function creerCodeUnique(Utilisateur $utilisateur): string
+    public function creerCodeUnique(Utilisateur $utilisateur, ?string $jetonKeycloak = null): string
     {
         $code = Str::random(64);
 
         Cache::put(self::cleCode($code), $utilisateur->id_utilisateur, self::DUREE_CODE);
+
+        if ($jetonKeycloak !== null) {
+            Cache::put(self::cleJetonKeycloak($code), Crypt::encryptString($jetonKeycloak), self::DUREE_CODE);
+        }
 
         return $code;
     }
@@ -117,6 +130,46 @@ class ConnexionKeycloak
     }
 
     /**
+     * Refresh token Keycloak associe a un code, toujours chiffre (TS11). Lu une seule fois, comme le code.
+     *
+     * @return string|null null si la connexion n'en a pas fourni
+     */
+    public function reprendreJetonKeycloak(string $code): ?string
+    {
+        return Cache::pull(self::cleJetonKeycloak($code));
+    }
+
+    /**
+     * Ferme la session Keycloak de serveur a serveur (TS11) : la prochaine connexion redemande le mot de passe.
+     * Une panne de Keycloak ne doit pas empecher le membre de se deconnecter, on la note seulement dans les logs.
+     *
+     * @param  string  $jetonChiffre  refresh token chiffre, garde avec le jeton Sanctum
+     */
+    public function fermerSessionKeycloak(string $jetonChiffre): void
+    {
+        $keycloak = config('services.keycloak');
+        $adresse = rtrim($keycloak['base_url'], '/').'/realms/'.$keycloak['realms'].'/protocol/openid-connect/logout';
+
+        try {
+            $reponse = Http::asForm()->timeout(self::DELAI_DECONNEXION)->post($adresse, [
+                'client_id' => $keycloak['client_id'],
+                'client_secret' => $keycloak['client_secret'],
+                'refresh_token' => Crypt::decryptString($jetonChiffre),
+            ]);
+        } catch (ConnectionException|DecryptException $e) {
+            // jamais le jeton dans les logs, seulement le type d'erreur
+            Log::warning('Session Keycloak non fermée : '.class_basename($e));
+
+            return;
+        }
+
+        // 400 = session deja terminee chez keycloak, il n'y a plus rien a fermer
+        if ($reponse->failed() && $reponse->status() !== 400) {
+            Log::warning('Session Keycloak non fermée : réponse '.$reponse->status());
+        }
+    }
+
+    /**
      * Adresse de fin de session de Keycloak (end_session_endpoint) pour la deconnexion (TS10).
      * On prend l'adresse publique : c'est le telephone qui l'ouvre, pas l'api.
      */
@@ -134,5 +187,10 @@ class ConnexionKeycloak
     public static function cleCode(string $code): string
     {
         return 'connexion_code:'.hash('sha256', $code);
+    }
+
+    private static function cleJetonKeycloak(string $code): string
+    {
+        return 'connexion_jeton_keycloak:'.hash('sha256', $code);
     }
 }
