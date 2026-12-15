@@ -375,7 +375,7 @@
                 "voitures"
               ]
             },
-            "description": "Ajoute une voiture au membre connecte (le conducteur n'est jamais envoye). Plaque au format AB-123-CD (minuscules acceptees), au moins 2 places, Crit'Air de 0 a 5. Annee (4 chiffres) et photo (JPEG, PNG ou WebP, 5 Mo max, ramenee a 1024 px en WebP) facultatives : cocher les champs pour les envoyer. 201 avec la fiche, 422 avec les erreurs par champ, 409 si la plaque est deja enregistree, 401 sans jeton."
+            "description": "Ajoute une voiture au membre connecte (le conducteur n'est jamais envoye). Plaque au format AB-123-CD (minuscules acceptees), au moins 2 places. Crit'Air (0 a 5), annee (4 chiffres) et photo (JPEG, PNG ou WebP, 5 Mo max, ramenee a 1024 px en WebP) facultatives : cocher les champs pour les envoyer. 201 avec la fiche, 422 avec les erreurs par champ, 409 si la plaque est deja enregistree, 401 sans jeton."
           }
         },
         {

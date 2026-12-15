@@ -95,6 +95,17 @@ class VoitureAjoutTest extends TestCase
             ->assertJsonPath('data.annee', null);
     }
 
+    public function test_la_vignette_critair_est_facultative(): void
+    {
+        Sanctum::actingAs($this->utilisateur);
+        $donnees = $this->voiture();
+        unset($donnees['vignette_critair']);
+
+        $this->postJson('/api/v1/voitures', $donnees)
+            ->assertCreated()
+            ->assertJsonPath('data.vignette_critair', null);
+    }
+
     public function test_le_conducteur_envoye_par_l_appli_est_ignore(): void
     {
         $autre = Utilisateur::factory()->create();
@@ -115,8 +126,8 @@ class VoitureAjoutTest extends TestCase
 
         $this->postJson('/api/v1/voitures', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['plaque_immatriculation', 'marque', 'modele', 'couleur', 'nb_places', 'vignette_critair'])
-            ->assertJsonMissingValidationErrors(['annee', 'photo'])
+            ->assertJsonValidationErrors(['plaque_immatriculation', 'marque', 'modele', 'couleur', 'nb_places'])
+            ->assertJsonMissingValidationErrors(['annee', 'vignette_critair', 'photo'])
             ->assertJsonPath('errors.marque.0', 'La marque est obligatoire.');
 
         $this->assertDatabaseCount('voiture', 0);
