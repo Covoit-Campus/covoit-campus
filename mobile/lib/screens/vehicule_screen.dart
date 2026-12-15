@@ -50,13 +50,18 @@ class VehiculeScreen extends StatelessWidget {
           child: FicheVehicule(
             vehicule: fiche!.vehicule,
             peutModifier: fiche.peutModifier,
-            messageSucces: vientDEtreAjoute ? messageAjoute : null,
-            // Modification et suppression arrivent en V2.
-            onModifier: () => _bientot(context),
-            onSupprimer: () => _bientot(context),
           ),
         ),
       },
+      // Toujours visibles en bas de l'écran, même si la fiche défile.
+      bottomNavigationBar: vm.etat == VehiculeEtat.succes && proprietaire
+          ? ActionsVehicule(
+              messageSucces: vientDEtreAjoute ? messageAjoute : null,
+              // Modification et suppression arrivent en V2.
+              onModifier: () => _bientot(context),
+              onSupprimer: () => _bientot(context),
+            )
+          : null,
     );
   }
 

@@ -7,12 +7,27 @@ import '../services/vehicule_service.dart';
 abstract final class ReglesVehicule {
   static const marqueMax = 50;
   static const modeleMax = 100;
-  static const couleurMax = 50;
   static const photoMaxOctets = 5 * 1024 * 1024; // 5 Mo
 
   /// Une voiture particulière a 9 places au maximum, conducteur compris.
   static const places = [2, 3, 4, 5, 6, 7, 8, 9];
   static const vignettes = [0, 1, 2, 3, 4, 5];
+
+  static const couleurs = [
+    'Blanc',
+    'Noir',
+    'Gris',
+    'Argent',
+    'Bleu',
+    'Rouge',
+    'Vert',
+    'Jaune',
+    'Orange',
+    'Marron',
+    'Beige',
+    'Violet',
+    'Autre',
+  ];
 
   /// Suggestions : une autre marque peut être saisie librement.
   static const marques = [
@@ -57,8 +72,6 @@ abstract final class ReglesVehicule {
 
   static String? verifierMarque(String v) => _texte(v, 'La marque', marqueMax);
   static String? verifierModele(String v) => _texte(v, 'Le modèle', modeleMax);
-  static String? verifierCouleur(String v) =>
-      _texte(v, 'La couleur', couleurMax);
 
   static String? _texte(String valeur, String nom, int max) {
     final v = valeur.trim();
@@ -100,7 +113,7 @@ class AjouterVehiculeViewModel extends ChangeNotifier {
   String _marque = '';
   String _modele = '';
   String _annee = '';
-  String _couleur = '';
+  String? _couleur;
   String _plaque = '';
   int? _nbPlaces;
   int? _vignette;
@@ -112,6 +125,7 @@ class AjouterVehiculeViewModel extends ChangeNotifier {
   String? _erreurGenerale;
   String? _plaqueAjoutee;
 
+  String? get couleur => _couleur;
   int? get nbPlaces => _nbPlaces;
   int? get vignette => _vignette;
   List<int>? get photoOctets => _photoOctets;
@@ -130,7 +144,8 @@ class AjouterVehiculeViewModel extends ChangeNotifier {
 
   /// Vrai si l'utilisateur a saisi quelque chose (pour « Annuler », A1).
   bool get aUneSaisie =>
-      [_marque, _modele, _annee, _couleur, _plaque].any((v) => v.isNotEmpty) ||
+      [_marque, _modele, _annee, _plaque].any((v) => v.isNotEmpty) ||
+      _couleur != null ||
       _nbPlaces != null ||
       _vignette != null ||
       _photoOctets != null;
@@ -138,7 +153,7 @@ class AjouterVehiculeViewModel extends ChangeNotifier {
   void changerMarque(String v) => _changer('marque', () => _marque = v);
   void changerModele(String v) => _changer('modele', () => _modele = v);
   void changerAnnee(String v) => _changer('annee', () => _annee = v);
-  void changerCouleur(String v) => _changer('couleur', () => _couleur = v);
+  void changerCouleur(String? v) => _changer('couleur', () => _couleur = v);
   void changerPlaque(String v) =>
       _changer('plaque_immatriculation', () => _plaque = v);
   void changerPlaces(int? v) => _changer('nb_places', () => _nbPlaces = v);
@@ -173,7 +188,7 @@ class AjouterVehiculeViewModel extends ChangeNotifier {
       'marque': ?ReglesVehicule.verifierMarque(_marque),
       'modele': ?ReglesVehicule.verifierModele(_modele),
       'annee': ?ReglesVehicule.verifierAnnee(_annee),
-      'couleur': ?ReglesVehicule.verifierCouleur(_couleur),
+      if (_couleur == null) 'couleur': 'La couleur est obligatoire.',
       'plaque_immatriculation': ?ReglesVehicule.verifierPlaque(_plaque),
       if (_nbPlaces == null)
         'nb_places': 'Le nombre de places est obligatoire.',
@@ -198,7 +213,7 @@ class AjouterVehiculeViewModel extends ChangeNotifier {
         plaque: _plaque.trim(),
         marque: _marque.trim(),
         modele: _modele.trim(),
-        couleur: _couleur.trim(),
+        couleur: _couleur!,
         nbPlaces: _nbPlaces!,
         annee: int.tryParse(_annee.trim()),
         vignetteCritair: _vignette,

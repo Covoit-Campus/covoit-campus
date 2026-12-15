@@ -88,7 +88,7 @@ void main() {
   Future<void> remplir(WidgetTester tester) async {
     await saisir(tester, 'marque', 'Peugeot');
     await saisir(tester, 'modele', '208');
-    await saisir(tester, 'couleur', 'Blanche');
+    await choisir(tester, 'couleur', 'Blanc');
     await saisir(tester, 'plaque', 'ab123cd');
     await choisir(tester, 'places', '4 places');
   }
@@ -189,7 +189,7 @@ void main() {
         'plaque_immatriculation': 'AB-123-CD',
         'marque': 'Peugeot',
         'modele': '208',
-        'couleur': 'Blanche',
+        'couleur': 'Blanc',
         'nb_places': 4,
         'annee': 2021,
         'vignette_critair': 0,
@@ -226,7 +226,7 @@ void main() {
       await toucher(tester, enregistrer);
 
       expect(find.text('Couleur refusée par le serveur.'), findsOneWidget);
-      expect(find.text('Blanche'), findsOneWidget);
+      expect(find.text('Blanc'), findsOneWidget);
     });
 
     testWidgets('409 : plaque déjà enregistrée, la saisie est gardée', (
@@ -387,6 +387,13 @@ void main() {
     expect(find.text(VehiculeScreen.messageAjoute), findsOneWidget);
     expect(find.text('Peugeot 208'), findsOneWidget);
     await verifierAccessibilite(tester);
+
+    // Actions collées en bas de l'écran (800 de haut, marge de 16).
+    final supprimer = find.widgetWithText(
+      OutlinedButton,
+      'Supprimer le véhicule',
+    );
+    expect(tester.getBottomLeft(supprimer).dy, 800 - 16);
 
     // Retour : le profil montre le véhicule sans relancer l'application.
     await toucher(tester, find.byType(BackButton));

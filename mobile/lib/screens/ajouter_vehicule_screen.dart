@@ -156,13 +156,20 @@ class _AjouterVehiculeScreenState extends State<AjouterVehiculeScreen> {
                     child: _champ(
                       'couleur',
                       'Couleur',
-                      TextFormField(
+                      DropdownButtonFormField<String>(
                         key: const Key('champ-couleur'),
-                        readOnly: occupe,
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.sentences,
-                        onChanged: vm.changerCouleur,
-                        decoration: decoration('couleur', aide: 'Ex : Blanc'),
+                        initialValue: vm.couleur,
+                        isExpanded: true,
+                        hint: const Text('Choisir'),
+                        items: [
+                          for (final couleur in ReglesVehicule.couleurs)
+                            DropdownMenuItem(
+                              value: couleur,
+                              child: Text(couleur),
+                            ),
+                        ],
+                        onChanged: occupe ? null : vm.changerCouleur,
+                        decoration: decoration('couleur'),
                       ),
                     ),
                   ),
