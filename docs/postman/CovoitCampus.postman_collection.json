@@ -26,6 +26,10 @@
     {
       "key": "code",
       "value": "coller ici le code du deep link"
+    },
+    {
+      "key": "id_trajet",
+      "value": "1"
     }
   ],
   "item": [
@@ -55,6 +59,31 @@
             "auth": {
               "type": "noauth"
             }
+          }
+        },
+        {
+          "name": "Liste des campus",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/campus",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "campus"
+              ]
+            },
+            "description": "Liste publique des campus (mise en cache une journée). Sert aux formulaires de recherche et de publication."
           }
         }
       ]
@@ -399,6 +428,64 @@
               ]
             },
             "description": "Fiche d'une voiture par sa plaque. peut_modifier vaut true seulement pour le proprietaire. 401 sans jeton, 404 si la plaque est inconnue. Remplacer AB-123-CD par une plaque presente en base (phpMyAdmin, table voiture)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trajets",
+      "item": [
+        {
+          "name": "Mes trajets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me/trajets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "trajets"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Trajets publies par le membre connecte, et seulement les siens. Les trajets a venir d'abord (du plus proche au plus lointain), puis les trajets passes, termines ou annules (du plus recent au plus ancien). 20 par page : cocher page pour la suite. Chaque trajet : id, date et heure de depart, villes, campus de depart et d'arrivee (ou null), places restantes, statut, nombre de passagers acceptes et prenom et photo des 3 premiers. 200 (liste vide possible), 401 sans jeton."
+          }
+        },
+        {
+          "name": "Détail d'un trajet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/trajets/{{id_trajet}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets",
+                "{{id_trajet}}"
+              ]
+            },
+            "description": "Détail d'un trajet pour un membre connecté. est_conducteur dit si l'appli affiche Modifier / Annuler / Voir les passagers. La plaque n'est donnée qu'au conducteur et aux passagers acceptés. 404 si le trajet n'existe pas."
           }
         }
       ]

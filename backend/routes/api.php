@@ -1,15 +1,21 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CampusController;
 use App\Http\Controllers\Api\DevController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\MesTrajetsController;
 use App\Http\Controllers\Api\ProfilController;
+use App\Http\Controllers\Api\TrajetController;
 use App\Http\Controllers\Api\VoitureController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::get('/health', HealthController::class);
+
+    // liste des campus, publique car la recherche marche aussi sans connexion
+    Route::get('/campus', [CampusController::class, 'index']);
 
     // routes de connexion, limitees a 10 appels par minute (429 au dela)
     Route::middleware('throttle:authentification')->group(function () {
@@ -29,7 +35,9 @@ Route::prefix('v1')->group(function () {
         Route::get('/user', fn (Request $request) => $request->user());
         Route::get('/me', [ProfilController::class, 'show']);
         Route::patch('/me', [ProfilController::class, 'update']);
+        Route::get('/me/trajets', [MesTrajetsController::class, 'index']);
         Route::post('/voitures', [VoitureController::class, 'store']);
         Route::get('/voitures/{plaque}', [VoitureController::class, 'show']);
+        Route::get('/trajets/{trajet}', [TrajetController::class, 'show'])->whereNumber('trajet');
     });
 });
