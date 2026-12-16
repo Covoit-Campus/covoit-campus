@@ -8,6 +8,7 @@ import '../screens/admin/admin_accueil_screen.dart';
 import '../screens/admin/admin_etablissement_accueil_screen.dart';
 import '../screens/ajouter_vehicule_screen.dart';
 import '../screens/connexion/connexion_screen.dart';
+import '../screens/detail_trajet_screen.dart';
 import '../screens/devenir_conducteur_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/mes_trajets_screen.dart';
@@ -25,6 +26,7 @@ import '../services/trajet_service.dart';
 import '../services/vehicule_service.dart';
 import '../view_models/ajouter_vehicule_view_model.dart';
 import '../view_models/auth_view_model.dart';
+import '../view_models/detail_trajet_view_model.dart';
 import '../view_models/mes_trajets_view_model.dart';
 import '../view_models/modifier_profil_view_model.dart';
 import '../view_models/onboarding_view_model.dart';
@@ -44,6 +46,18 @@ abstract final class AppRoutes {
   /// Détail d'un trajet (US15, TS34), ouvert depuis « Mes trajets ».
   static const trajet = '/trajets/:id';
   static String trajetDe(int id) => '/trajets/$id';
+
+  /// Écrans ouverts depuis le détail d'un trajet, sous-routes de [trajet].
+  static const itineraire = 'itineraire'; // TS36
+  static String itineraireDe(int id) => '/trajets/$id/$itineraire';
+  static const modifierTrajet = 'modifier'; // TS28
+  static String modifierTrajetDe(int id) => '/trajets/$id/$modifierTrajet';
+  static const annulerTrajet = 'annuler'; // TS30
+  static String annulerTrajetDe(int id) => '/trajets/$id/$annulerTrajet';
+  static const passagers = 'passagers'; // TS38
+  static String passagersDe(int id) => '/trajets/$id/$passagers';
+  static const reserver = 'reserver'; // Sprint 3
+  static String reserverDe(int id) => '/trajets/$id/$reserver';
   static const messages = '/messages';
 
   /// Présentation du service (US01), accessible connecté ou non.
@@ -241,7 +255,26 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
           child: VehiculeScreen(vientDEtreAjoute: state.extra == true),
         ),
       ),
-      aVenir(AppRoutes.trajet, 'Détail du trajet', 'TS34'),
+      // Détail d'un trajet (TS34), chargé à l'ouverture depuis son numéro.
+      // Ses boutons ouvrent les écrans des autres US, « à venir » en attendant.
+      GoRoute(
+        path: AppRoutes.trajet,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => DetailTrajetViewModel(
+            TrajetService(context.read<ApiClient>()),
+            // numero invalide : l'api repond 404 et l'ecran le dit (A1)
+            int.tryParse(state.pathParameters['id']!) ?? 0,
+          )..charger(),
+          child: const DetailTrajetScreen(),
+        ),
+        routes: [
+          aVenir(AppRoutes.itineraire, 'Itinéraire', 'TS36'),
+          aVenir(AppRoutes.modifierTrajet, 'Modifier le trajet', 'TS28'),
+          aVenir(AppRoutes.annulerTrajet, 'Annuler le trajet', 'TS30'),
+          aVenir(AppRoutes.passagers, 'Passagers', 'TS38'),
+          aVenir(AppRoutes.reserver, 'Réserver ce trajet', 'Sprint 3'),
+        ],
+      ),
       aVenir(AppRoutes.avis, 'Mes avis', 'à planifier'),
       aVenir(AppRoutes.preferences, 'Préférences de voyage', 'à planifier'),
       aVenir(

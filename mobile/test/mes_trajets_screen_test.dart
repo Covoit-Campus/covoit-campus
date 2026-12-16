@@ -21,6 +21,10 @@ class FauxTrajetService implements TrajetService {
     pagesDemandees.add(page);
     return reponses[pagesDemandees.length - 1]();
   }
+
+  // les autres methodes du service ne servent pas ici
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 MonTrajet trajet(
