@@ -22,7 +22,7 @@ class VoitureController extends Controller
      * Ajouter un vehicule.
      *
      * Le membre connecte declare sa voiture : plaque (AB-123-CD, minuscules acceptees), marque, modele,
-     * couleur, nombre de places (au moins 2), vignette Crit'Air (0 a 5), annee sur 4 chiffres et photo
+     * couleur, nombre de places (au moins 2). Vignette Crit'Air (0 a 5), annee sur 4 chiffres et photo sont
      * facultatives. Le conducteur est toujours le membre connecte, jamais une valeur envoyee par l'appli.
      *
      * Avec une photo, l'appli envoie un formulaire multipart. La photo est reduite et convertie en WebP.
