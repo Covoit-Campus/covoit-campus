@@ -58,6 +58,8 @@ abstract final class AppRoutes {
   static String passagersDe(int id) => '/trajets/$id/$passagers';
   static const reserver = 'reserver'; // Sprint 3
   static String reserverDe(int id) => '/trajets/$id/$reserver';
+  static const demandes = 'demandes'; // Sprint 3
+  static String demandesDe(int id) => '/trajets/$id/$demandes';
   static const messages = '/messages';
 
   /// Présentation du service (US01), accessible connecté ou non.
@@ -273,6 +275,7 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
           aVenir(AppRoutes.annulerTrajet, 'Annuler le trajet', 'TS30'),
           aVenir(AppRoutes.passagers, 'Passagers', 'TS38'),
           aVenir(AppRoutes.reserver, 'Réserver ce trajet', 'Sprint 3'),
+          aVenir(AppRoutes.demandes, 'Demandes de réservation', 'Sprint 3'),
         ],
       ),
       aVenir(AppRoutes.avis, 'Mes avis', 'à planifier'),

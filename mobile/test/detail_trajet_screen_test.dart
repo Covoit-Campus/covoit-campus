@@ -12,16 +12,22 @@ import 'package:provider/provider.dart';
 
 /// Faux service : renvoie les réponses prévues, dans l'ordre.
 class FauxTrajetService implements TrajetService {
-  FauxTrajetService(this.reponses);
+  FauxTrajetService(this.reponses, this.reponsesPassagers);
 
   final List<Future<TrajetDetail> Function()> reponses;
+  final List<Future<List<PassagerTrajet>> Function()> reponsesPassagers;
   final idsDemandes = <int>[];
+  int appelsPassagers = 0;
 
   @override
   Future<TrajetDetail> fetchTrajet(int id) {
     idsDemandes.add(id);
     return reponses[idsDemandes.length - 1]();
   }
+
+  @override
+  Future<List<PassagerTrajet>> fetchPassagers(int id) =>
+      reponsesPassagers[appelsPassagers++]();
 
   // les autres methodes du service ne servent pas ici
   @override
@@ -74,16 +80,29 @@ TrajetDetail trajetDemo({
   estConducteur: estConducteur,
 );
 
+/// Sophie et Hugo, acceptés sur le trajet 1 du seeder.
+const sophieEtHugo = [
+  PassagerTrajet(
+    idReservation: 1,
+    prenom: 'Sophie',
+    nom: 'GUERIN',
+    nbPlaces: 1,
+    adresseRendezVous: 'Rond-point de la Négresse, 64200 Biarritz',
+  ),
+  PassagerTrajet(idReservation: 2, prenom: 'Hugo', nom: 'BERNARD', nbPlaces: 1),
+];
+
 void main() {
   Future<FauxTrajetService> afficher(
     WidgetTester tester,
-    List<Future<TrajetDetail> Function()> reponses,
-  ) async {
+    List<Future<TrajetDetail> Function()> reponses, {
+    List<Future<List<PassagerTrajet>> Function()> passagers = const [],
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    final service = FauxTrajetService(reponses);
+    final service = FauxTrajetService(reponses, passagers);
     GoRoute sousRoute(String path) =>
         GoRoute(path: path, builder: (context, state) => Text('ecran $path'));
 
@@ -111,6 +130,7 @@ void main() {
               'annuler',
               'passagers',
               'reserver',
+              'demandes',
             ])
               sousRoute(path),
           ],
@@ -140,6 +160,8 @@ void main() {
     final service = await afficher(tester, [() async => trajetDemo()]);
 
     expect(service.idsDemandes, [1]);
+    // la liste des passagers est reservee au conducteur
+    expect(service.appelsPassagers, 0);
     expect(find.text('Détail du trajet'), findsOneWidget);
     expect(find.text('Jeudi 17 décembre'), findsOneWidget);
     expect(find.text('08:15 • Bidart'), findsOneWidget);
@@ -158,39 +180,87 @@ void main() {
     expect(find.text('Réserver ce trajet'), findsOneWidget);
 
     // pas d'actions du conducteur
+    expect(find.text('PASSAGERS CONFIRMÉS'), findsNothing);
     expect(find.text('Voir les passagers'), findsNothing);
+    expect(find.text('Demandes de réservation'), findsNothing);
     expect(find.text('Modifier le trajet'), findsNothing);
     expect(find.text('Annuler le trajet'), findsNothing);
   });
 
-  testWidgets('vu par le conducteur : ses actions à la place de la '
-      'réservation', (tester) async {
-    await afficher(tester, [
-      () async => trajetDemo(estConducteur: true, plaque: 'AB-123-CD'),
-    ]);
+  testWidgets('vu par le conducteur : même écran avec ses passagers, les '
+      'demandes et ses actions', (tester) async {
+    final service = await afficher(
+      tester,
+      [() async => trajetDemo(estConducteur: true, plaque: 'AB-123-CD')],
+      passagers: [() async => sophieEtHugo],
+    );
 
+    expect(service.appelsPassagers, 1);
     expect(find.text('Mon trajet'), findsOneWidget);
     expect(find.text('Actif'), findsOneWidget);
-    expect(find.text('RDV : Rond-point de la Négresse, 64200 Biarritz'),
-        findsOneWidget);
-    expect(find.text('2 places réservées sur 3'), findsOneWidget);
-    expect(find.text('1 place libre'), findsOneWidget);
-    expect(find.text('Voir les passagers'), findsOneWidget);
+    // memes blocs que la vue membre
     expect(find.text("Voir l'itinéraire"), findsOneWidget);
-    expect(find.text('14 km • 20 min'), findsOneWidget);
+    expect(find.text('08:15 • Bidart'), findsOneWidget);
+    expect(find.text('Peugeot 208 (Blanc)'), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
+    // ce qui change pour le conducteur
+    expect(find.text('PASSAGERS CONFIRMÉS'), findsOneWidget);
+    expect(find.text('Sophie G.'), findsOneWidget);
+    expect(
+      find.text('1 place • RDV Rond-point de la Négresse, 64200 Biarritz'),
+      findsOneWidget,
+    );
+    expect(find.text('Hugo B.'), findsOneWidget);
+    expect(find.text('1 place • monte au départ'), findsOneWidget);
+    expect(find.text('Contacter'), findsNWidgets(2));
+    expect(find.text('Voir les passagers'), findsOneWidget);
+    expect(find.text('Demandes de réservation'), findsOneWidget);
     expect(find.text('Modifier le trajet'), findsOneWidget);
     expect(find.text('Annuler le trajet'), findsOneWidget);
+    expect(find.text('Lucas M.'), findsNothing);
     expect(find.text('Réserver ce trajet'), findsNothing);
   });
 
+  testWidgets('conducteur sans passager confirmé', (tester) async {
+    await afficher(
+      tester,
+      [() async => trajetDemo(estConducteur: true, placesLibres: 3)],
+      passagers: [() async => const <PassagerTrajet>[]],
+    );
+
+    expect(find.text("Aucun passager confirmé pour l'instant."), findsOneWidget);
+  });
+
+  testWidgets('passagers en erreur : le trajet reste affiché et on peut '
+      'réessayer', (tester) async {
+    final service = await afficher(
+      tester,
+      [() async => trajetDemo(estConducteur: true)],
+      passagers: [
+        () async => throw ApiException(null, 'Serveur injoignable.'),
+        () async => sophieEtHugo,
+      ],
+    );
+
+    expect(find.text('Impossible de charger les passagers.'), findsOneWidget);
+    expect(find.text('08:15 • Bidart'), findsOneWidget);
+
+    await toucher(tester, 'Réessayer');
+    expect(service.appelsPassagers, 2);
+    expect(find.text('Sophie G.'), findsOneWidget);
+  });
+
   testWidgets('chaque bouton ouvre sa route nommée', (tester) async {
-    await afficher(tester, [
-      () async => trajetDemo(estConducteur: true, plaque: 'AB-123-CD'),
-    ]);
+    await afficher(
+      tester,
+      [() async => trajetDemo(estConducteur: true, plaque: 'AB-123-CD')],
+      passagers: [() async => sophieEtHugo],
+    );
 
     for (final (bouton, ecran) in [
       ('Voir les passagers', 'ecran passagers'),
       ("Voir l'itinéraire", 'ecran itineraire'),
+      ('Demandes de réservation', 'ecran demandes'),
       ('Modifier le trajet', 'ecran modifier'),
       ('Annuler le trajet', 'ecran annuler'),
       ('Peugeot 208 (Blanc)', 'vehicule AB-123-CD'),
@@ -231,13 +301,18 @@ void main() {
   testWidgets('trajet annulé : bandeau et aucune action (A1)', (
     tester,
   ) async {
-    await afficher(tester, [
-      () async =>
-          trajetDemo(estConducteur: true, statut: TrajetDetail.statutAnnule),
-    ]);
+    await afficher(
+      tester,
+      [
+        () async =>
+            trajetDemo(estConducteur: true, statut: TrajetDetail.statutAnnule),
+      ],
+      passagers: [() async => const <PassagerTrajet>[]],
+    );
 
     expect(find.text('Ce trajet a été annulé.'), findsOneWidget);
     expect(find.text('Annulé'), findsOneWidget);
+    expect(find.text('Demandes de réservation'), findsNothing);
     expect(find.text('Modifier le trajet'), findsNothing);
     expect(find.text('Annuler le trajet'), findsNothing);
   });
@@ -353,16 +428,41 @@ void main() {
     expect(t.estConducteur, isFalse);
   });
 
-  test('distance et durée comme sur les maquettes', () {
+  test('lecture du JSON de la TS37', () {
+    final sophie = PassagerTrajet.fromJson({
+      'id_reservation': 1,
+      'id_passager': 3,
+      'prenom': 'Sophie',
+      'nom': 'GUERIN',
+      'photo_url': null,
+      'nb_places_reservees': 1,
+      'point_rendez_vous': {
+        'ordre_passage': 1,
+        'adresse_point': 'Rond-point de la Négresse, 64200 Biarritz',
+        'heure_passage': '2026-12-17T08:22:00+00:00',
+      },
+      'note': null,
+    });
+    final hugo = PassagerTrajet.fromJson({
+      'id_reservation': 2,
+      'id_passager': 4,
+      'prenom': 'Hugo',
+      'nom': 'BERNARD',
+      'photo_url': null,
+      'nb_places_reservees': 2,
+      'point_rendez_vous': null,
+      'note': null,
+    });
+
+    expect(sophie.nomCourt, 'Sophie G.');
+    expect(sophie.adresseRendezVous, 'Rond-point de la Négresse, 64200 Biarritz');
+    expect(hugo.nbPlaces, 2);
+    expect(hugo.adresseRendezVous, isNull);
+  });
+
+  test('distance, durée et date comme sur les maquettes', () {
     expect(distanceEtDuree(trajetDemo()), '14 km • 20 min');
     expect(distanceEtDuree(trajetDemo(), dureeDabord: true), '20 min • 14 km');
-    expect(
-      jourDuTrajet(DateTime(2026, 12, 17, 8), DateTime(2026, 12, 16, 20)),
-      'Demain',
-    );
-    expect(
-      jourDuTrajet(DateTime(2026, 12, 19, 8), DateTime(2026, 12, 16, 20)),
-      'Samedi 19 décembre',
-    );
+    expect(dateLongue(DateTime(2026, 12, 19, 8)), 'Samedi 19 décembre');
   });
 }

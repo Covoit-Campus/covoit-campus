@@ -11,9 +11,11 @@ import '../widgets/carte_trajet.dart';
 
 /// Écran « Détail du trajet » (US15, scénario 3.5.15).
 ///
-/// Vu par un membre (maquettes 55 à 57) : carte, horaires, conducteur,
-/// véhicule et places. Vu par le conducteur (`est_conducteur`) : ses
-/// actions « Voir les passagers », « Modifier » et « Annuler le trajet ».
+/// Même écran pour tous (maquettes 55 à 57) : carte avec « Voir
+/// l'itinéraire », horaires, véhicule et places. Un membre voit en plus le
+/// conducteur et « Réserver ce trajet ». Le conducteur (`est_conducteur`)
+/// voit à la place ses passagers confirmés, les demandes de réservation et
+/// les boutons « Modifier le trajet » et « Annuler le trajet ».
 class DetailTrajetScreen extends StatelessWidget {
   const DetailTrajetScreen({super.key, this.avecFondDeCarte = true});
 
@@ -40,9 +42,11 @@ class DetailTrajetScreen extends StatelessWidget {
                 semanticsLabel: 'Chargement du trajet',
               ),
             )
-          : trajet.estConducteur
-          ? _VueConducteur(trajet: trajet)
-          : _VuePassager(trajet: trajet, avecFondDeCarte: avecFondDeCarte),
+          : _VueTrajet(
+              trajet: trajet,
+              vm: vm,
+              avecFondDeCarte: avecFondDeCarte,
+            ),
       // toujours visibles en bas, meme quand le detail defile
       bottomNavigationBar: trajet == null ? null : _BoutonsDuBas(trajet: trajet),
     );
@@ -86,15 +90,22 @@ class _Erreur extends StatelessWidget {
   }
 }
 
-/// Détail vu par un membre qui n'est pas le conducteur (maquettes 55 à 57).
-class _VuePassager extends StatelessWidget {
-  const _VuePassager({required this.trajet, required this.avecFondDeCarte});
+/// Contenu du détail, commun au membre et au conducteur.
+class _VueTrajet extends StatelessWidget {
+  const _VueTrajet({
+    required this.trajet,
+    required this.vm,
+    required this.avecFondDeCarte,
+  });
 
   final TrajetDetail trajet;
+  final DetailTrajetViewModel vm;
   final bool avecFondDeCarte;
 
   @override
   Widget build(BuildContext context) {
+    final conducteur = trajet.estConducteur;
+
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
@@ -107,7 +118,19 @@ class _VuePassager extends StatelessWidget {
             children: [
               ?_BandeauStatut.pour(trajet),
               _CarteHoraires(trajet: trajet),
-              _CarteConducteur(conducteur: trajet.conducteur),
+              if (conducteur) ...[
+                _SectionPassagers(trajet: trajet, vm: vm),
+                // les demandes ne concernent qu'un trajet encore publie
+                if (trajet.publie)
+                  _Tuile(
+                    icone: Icons.notifications_none,
+                    titre: 'Demandes de réservation',
+                    sousTitre: 'Acceptez ou refusez les demandes en attente',
+                    onTap: () =>
+                        context.push(AppRoutes.demandesDe(trajet.idTrajet)),
+                  ),
+              ] else
+                _CarteConducteur(conducteur: trajet.conducteur),
               _CarteVehicule(voiture: trajet.voiture),
               _CartePlaces(trajet: trajet),
             ],
@@ -118,47 +141,164 @@ class _VuePassager extends StatelessWidget {
   }
 }
 
-/// Détail vu par le conducteur (maquette detail-trajet-conducteur).
-class _VueConducteur extends StatelessWidget {
-  const _VueConducteur({required this.trajet});
+/// Passagers confirmés du conducteur (maquette detail-trajet-conducteur),
+/// avec « Voir les passagers » qui ouvre la liste complète (TS38).
+class _SectionPassagers extends StatelessWidget {
+  const _SectionPassagers({required this.trajet, required this.vm});
 
   final TrajetDetail trajet;
+  final DetailTrajetViewModel vm;
 
   @override
   Widget build(BuildContext context) {
-    final reservees = trajet.placesReservees;
+    final passagers = vm.passagers;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
+    final Widget contenu;
+    if (vm.erreurPassagers) {
+      contenu = Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
           children: [
-            ?_BandeauStatut.pour(trajet),
-            _EnTeteConducteur(trajet: trajet),
-            _Tuile(
-              icone: Icons.people_outline,
-              titre: 'Voir les passagers',
-              sousTitre: switch (reservees) {
-                0 => 'Aucune place réservée',
-                1 => '1 place réservée',
-                _ => '$reservees places réservées',
-              },
-              onTap: () =>
-                  context.push(AppRoutes.passagersDe(trajet.idTrajet)),
+            const Expanded(
+              child: Text(
+                'Impossible de charger les passagers.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
             ),
-            _Tuile(
-              icone: Icons.location_on_outlined,
-              titre: "Voir l'itinéraire",
-              sousTitre: distanceEtDuree(trajet),
-              onTap: () =>
-                  context.push(AppRoutes.itineraireDe(trajet.idTrajet)),
+            TextButton(
+              onPressed: vm.chargerPassagers,
+              child: const Text('Réessayer'),
             ),
-            _CarteVehicule(voiture: trajet.voiture),
           ],
         ),
+      );
+    } else if (passagers == null) {
+      contenu = const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(
+          child: CircularProgressIndicator(
+            semanticsLabel: 'Chargement des passagers',
+          ),
+        ),
+      );
+    } else if (passagers.isEmpty) {
+      contenu = const Padding(
+        padding: EdgeInsets.all(16),
+        child: Text(
+          "Aucun passager confirmé pour l'instant.",
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+      );
+    } else {
+      contenu = Column(
+        children: [
+          for (final (i, passager) in passagers.indexed) ...[
+            if (i > 0) const Divider(height: 1),
+            _LignePassager(passager: passager),
+          ],
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'PASSAGERS CONFIRMÉS',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () =>
+                  context.push(AppRoutes.passagersDe(trajet.idTrajet)),
+              child: const Text('Voir les passagers'),
+            ),
+          ],
+        ),
+        Card(margin: EdgeInsets.zero, child: contenu),
       ],
+    );
+  }
+}
+
+/// Un passager confirmé : photo, nom, places, point de rendez-vous.
+class _LignePassager extends StatelessWidget {
+  const _LignePassager({required this.passager});
+
+  final PassagerTrajet passager;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = passager.photoUrl;
+    final places = passager.nbPlaces > 1
+        ? '${passager.nbPlaces} places'
+        : '1 place';
+    final rdv = passager.adresseRendezVous == null
+        ? 'monte au départ'
+        : 'RDV ${passager.adresseRendezVous}';
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: AppColors.primaryLight,
+            foregroundImage: photo == null ? null : NetworkImage(photo),
+            child: Text(
+              passager.initiale,
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  passager.nomCourt,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
+                ),
+                Text(
+                  '$places • $rdv',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            // la messagerie arrive dans une prochaine version
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Disponible dans une prochaine version.'),
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+            ),
+            child: const Text('Contacter'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -245,8 +385,7 @@ class _BandeauStatut extends StatelessWidget {
         AppColors.textPrimary,
       );
     }
-    // le conducteur voit deja « Complet » dans son en-tete
-    if (trajet.complet && !trajet.estConducteur) {
+    if (trajet.complet) {
       return const _BandeauStatut(
         "Ce trajet est complet : il n'y a plus de place libre.",
         Icons.info_outline,
@@ -365,9 +504,17 @@ class _CarteHoraires extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _LigneIcone(
-              icone: Icons.calendar_today_outlined,
-              texte: dateLongue(trajet.dateHeureDepart),
+            Row(
+              children: [
+                Expanded(
+                  child: _LigneIcone(
+                    icone: Icons.calendar_today_outlined,
+                    texte: dateLongue(trajet.dateHeureDepart),
+                  ),
+                ),
+                // le conducteur voit le statut comme dans « Mes trajets »
+                if (trajet.estConducteur) _Pastille.statut(trajet),
+              ],
             ),
             const SizedBox(height: 12),
             for (final (i, etape) in etapes.indexed)
@@ -597,102 +744,7 @@ class _CartePlaces extends StatelessWidget {
   }
 }
 
-/// En-tête du conducteur : trajet, statut, départ, rendez-vous et places.
-class _EnTeteConducteur extends StatelessWidget {
-  const _EnTeteConducteur({required this.trajet});
-
-  final TrajetDetail trajet;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 10,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Semantics(
-                    label:
-                        'De ${trajet.depart.nom} à ${trajet.arrivee.nom}',
-                    excludeSemantics: true,
-                    child: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
-                      children: [
-                        Text(
-                          trajet.depart.nom,
-                          style: textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const Icon(
-                          Icons.arrow_forward,
-                          size: 16,
-                          color: AppColors.textSecondary,
-                        ),
-                        Text(
-                          trajet.arrivee.nom,
-                          style: textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _Pastille.statut(trajet),
-              ],
-            ),
-            _LigneIcone(
-              icone: Icons.calendar_today_outlined,
-              texte:
-                  '${jourDuTrajet(trajet.dateHeureDepart, DateTime.now())} • '
-                  'Départ à ${heureMinute(trajet.dateHeureDepart)}',
-            ),
-            // sans point de rendez-vous, les passagers montent au depart
-            if (trajet.pointsRendezVous.isEmpty)
-              _LigneIcone(
-                icone: Icons.location_on_outlined,
-                texte: 'Départ : ${trajet.depart.adresse}',
-              )
-            else
-              for (final point in trajet.pointsRendezVous)
-                _LigneIcone(
-                  icone: Icons.location_on_outlined,
-                  texte: 'RDV : ${point.adresse}',
-                ),
-            Row(
-              children: [
-                Expanded(
-                  child: _LigneIcone(
-                    icone: Icons.person_outline,
-                    texte:
-                        '${trajet.placesReservees} '
-                        'place${trajet.placesReservees > 1 ? 's' : ''} '
-                        'réservée${trajet.placesReservees > 1 ? 's' : ''} '
-                        'sur ${trajet.placesProposees}',
-                  ),
-                ),
-                if (trajet.publie) _Pastille.places(trajet),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Petite étiquette colorée : statut du trajet ou places libres.
+/// Badge de statut du trajet, vu par le conducteur.
 class _Pastille extends StatelessWidget {
   const _Pastille(this.libelle, this.fond, this.texte);
 
@@ -720,12 +772,6 @@ class _Pastille extends StatelessWidget {
     _ => const _Pastille('Actif', AppColors.primaryLight, AppColors.primary),
   };
 
-  factory _Pastille.places(TrajetDetail trajet) => switch (trajet.placesLibres) {
-    0 => const _Pastille('Complet', AppColors.warningLight, AppColors.warning),
-    1 => const _Pastille('1 place libre', AppColors.infoLight, AppColors.info),
-    final n => _Pastille('$n places libres', AppColors.infoLight, AppColors.info),
-  };
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -747,7 +793,7 @@ class _Pastille extends StatelessWidget {
 }
 
 /// Carte cliquable avec une icône ronde, un titre et un chevron
-/// (« Voir les passagers », « Voir l'itinéraire », véhicule).
+/// (véhicule, demandes de réservation).
 class _Tuile extends StatelessWidget {
   const _Tuile({
     required this.icone,
@@ -888,19 +934,3 @@ const _mois = [
 /// « Jeudi 17 décembre ».
 String dateLongue(DateTime date) =>
     '${_joursLongs[date.weekday - 1]} ${date.day} ${_mois[date.month - 1]}';
-
-/// « Aujourd'hui », « Demain » ou « Jeudi 17 décembre ».
-String jourDuTrajet(DateTime date, DateTime maintenant) {
-  // en utc pour que le passage a l'heure d'ete ne fausse pas l'ecart
-  final jour = DateTime.utc(date.year, date.month, date.day);
-  final aujourdHui = DateTime.utc(
-    maintenant.year,
-    maintenant.month,
-    maintenant.day,
-  );
-  return switch (jour.difference(aujourdHui).inDays) {
-    0 => "Aujourd'hui",
-    1 => 'Demain',
-    _ => dateLongue(date),
-  };
-}

@@ -7,6 +7,9 @@ import '../services/trajet_service.dart';
 enum DetailTrajetEtat { chargement, erreur, succes }
 
 /// État de l'écran « Détail du trajet » (US15, maquettes 55 à 57).
+///
+/// Pour le conducteur, charge aussi ses passagers acceptés (TS37). Une
+/// erreur sur cette liste n'empêche pas d'afficher le trajet.
 class DetailTrajetViewModel extends ChangeNotifier {
   DetailTrajetViewModel(this._service, this.idTrajet);
 
@@ -21,6 +24,9 @@ class DetailTrajetViewModel extends ChangeNotifier {
   String? _messageErreur;
   bool _introuvable = false;
 
+  List<PassagerTrajet>? _passagers;
+  bool _erreurPassagers = false;
+
   DetailTrajetEtat get etat => _etat;
   TrajetDetail? get trajet => _trajet;
   String? get messageErreur => _messageErreur;
@@ -28,10 +34,16 @@ class DetailTrajetViewModel extends ChangeNotifier {
   /// Vrai si l'API a répondu 404 (A1) : inutile de proposer « Réessayer ».
   bool get introuvable => _introuvable;
 
+  /// Passagers acceptés (conducteur seulement), null pendant le chargement.
+  List<PassagerTrajet>? get passagers => _passagers;
+  bool get erreurPassagers => _erreurPassagers;
+
   Future<void> charger() async {
     _etat = DetailTrajetEtat.chargement;
     _messageErreur = null;
     _introuvable = false;
+    _passagers = null;
+    _erreurPassagers = false;
     notifyListeners();
 
     try {
@@ -47,7 +59,25 @@ class DetailTrajetViewModel extends ChangeNotifier {
       _etat = DetailTrajetEtat.erreur;
     }
     notifyListeners();
+
+    // le trajet s'affiche tout de suite, les passagers arrivent ensuite
+    if (_etat == DetailTrajetEtat.succes && _trajet!.estConducteur) {
+      await chargerPassagers();
+    }
   }
 
   Future<void> reessayer() => charger();
+
+  Future<void> chargerPassagers() async {
+    _passagers = null;
+    _erreurPassagers = false;
+    notifyListeners();
+
+    try {
+      _passagers = await _service.fetchPassagers(idTrajet);
+    } catch (_) {
+      _erreurPassagers = true;
+    }
+    notifyListeners();
+  }
 }
