@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CampusController;
 use App\Http\Controllers\Api\DevController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\MesTrajetsController;
 use App\Http\Controllers\Api\ProfilController;
 use App\Http\Controllers\Api\TrajetController;
 use App\Http\Controllers\Api\VoitureController;
@@ -34,6 +35,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/user', fn (Request $request) => $request->user());
         Route::get('/me', [ProfilController::class, 'show']);
         Route::patch('/me', [ProfilController::class, 'update']);
+        Route::get('/me/trajets', [MesTrajetsController::class, 'index']);
         Route::post('/voitures', [VoitureController::class, 'store']);
         Route::get('/voitures/{plaque}', [VoitureController::class, 'show']);
         Route::get('/trajets/{trajet}', [TrajetController::class, 'show'])->whereNumber('trajet');
