@@ -10,6 +10,7 @@ import 'package:covoit_campus/view_models/onboarding_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/faux_backend.dart';
@@ -21,7 +22,11 @@ void main() {
     SharedPreferences.setMockInitialValues({OnboardingStorage.cle: true});
   });
 
-  Future<void> lancerApp(WidgetTester tester, FauxNavigateur navigateur) async {
+  Future<void> lancerApp(
+    WidgetTester tester,
+    FauxNavigateur navigateur, {
+    http.Response Function()? echange,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -29,7 +34,7 @@ void main() {
     final tokenStorage = TokenStorage();
     final client = ApiClient(
       tokenStorage: tokenStorage,
-      httpClient: fauxBackend(),
+      httpClient: fauxBackend(echange: echange),
     );
     final auth = AuthViewModel(
       AuthService(client, tokenStorage, navigateur: navigateur),
@@ -124,6 +129,45 @@ void main() {
 
     await toucher(tester, "Retour à l'accueil");
     expect(find.text('Continuer'), findsOneWidget);
+  });
+
+  testWidgets("403 à l'échange du code : accès refusé, pas de session", (
+    tester,
+  ) async {
+    await lancerApp(
+      tester,
+      FauxNavigateur('covoitcampus://auth?code=ok'),
+      echange: () => http.Response(
+        '{"message":"Votre compte est suspendu ou banni."}',
+        403,
+      ),
+    );
+    await tester.tap(ligneConnexion);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Accès refusé'), findsOneWidget);
+    expect(find.text('Votre compte est suspendu ou banni.'), findsOneWidget);
+    expect(await TokenStorage().read(), isNull);
+  });
+
+  testWidgets('trop de tentatives (429) : retour au choix avec un message', (
+    tester,
+  ) async {
+    await lancerApp(
+      tester,
+      FauxNavigateur('covoitcampus://auth?code=ok'),
+      echange: () => http.Response(
+        '{"message":"Trop de requêtes"}',
+        429,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      ),
+    );
+    await tester.tap(ligneConnexion);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Trop de tentatives'), findsOneWidget);
+    expect(ligneConnexion, findsOneWidget);
+    expect(find.text('Accès refusé'), findsNothing);
   });
 
   testWidgets('Keycloak indisponible : réessayer relance la connexion', (
