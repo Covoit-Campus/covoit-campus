@@ -3,15 +3,87 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RechercherTrajetsRequest;
+use App\Http\Resources\TrajetRechercheResource;
 use App\Http\Resources\TrajetResource;
 use App\Models\Reservation;
 use App\Models\Trajet;
 use App\Models\Utilisateur;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 
 class TrajetController extends Controller
 {
+    const PAR_PAGE = 20;
+
+    /**
+     * Rechercher des trajets.
+     *
+     * Route publique (scenario 3.5.14). Depart et arrivee : ville (ville_depart, sans tenir compte des majuscules)
+     * ou campus (id_campus_depart), au moins l'un des deux ; les deux ensemble = l'un ou l'autre. Date obligatoire
+     * (AAAA-MM-JJ, jamais passee), heure de depart minimale (HH:MM) et nombre de places (1 par defaut) facultatifs.
+     *
+     * Seulement les trajets publies, a venir, avec assez de places libres, tries par heure de depart,
+     * 20 par page (parametre page). Sans jeton : lieux, date, heure et places libres. Avec jeton :
+     * en plus id_trajet et le conducteur (identifiant, prenom, photo).
+     *
+     * @unauthenticated
+     *
+     * @return AnonymousResourceCollection 200 avec les trajets (liste vide si aucun resultat, A1),
+     *                                     422 si un critere manque ou si la date est passee (A2)
+     */
+    public function index(RechercherTrajetsRequest $request): AnonymousResourceCollection
+    {
+        $debut = $request->debut();
+
+        $requete = Trajet::query()
+            ->where('statut_trajet', Trajet::STATUT_PUBLIE)
+            // a venir, le jour demande, a partir de l'heure demandee
+            ->where('date_heure_depart', '>=', $debut)
+            ->where('date_heure_depart', '<=', $debut->endOfDay())
+            ->where('nb_places_passagers_libres', '>=', $request->places())
+            ->with(['campusDepart:id_campus,nom_campus', 'campusArrivee:id_campus,nom_campus']);
+
+        self::filtrerLieu($requete, 'depart', $request->input('ville_depart'), $request->input('id_campus_depart'));
+        self::filtrerLieu($requete, 'arrivee', $request->input('ville_arrivee'), $request->input('id_campus_arrivee'));
+
+        // les infos du conducteur ne sont chargees que pour un membre connecte
+        if (TrajetRechercheResource::membreConnecte($request)) {
+            $requete->with('conducteur:id_utilisateur,prenom,photo_url');
+        }
+
+        $trajets = $requete
+            ->orderBy('date_heure_depart')
+            ->orderBy('id_trajet')
+            ->paginate(self::PAR_PAGE)
+            ->withQueryString();
+
+        return TrajetRechercheResource::collection($trajets);
+    }
+
+    /**
+     * Filtre sur la ville et/ou le campus (de depart ou d'arrivee) : l'un ou l'autre doit correspondre.
+     *
+     * @param  Builder<Trajet>  $requete
+     * @param  'depart'|'arrivee'  $sens
+     */
+    private static function filtrerLieu(Builder $requete, string $sens, mixed $ville, mixed $idCampus): void
+    {
+        $ville = is_string($ville) ? mb_strtolower(trim($ville)) : '';
+        $idCampus = is_numeric($idCampus) ? (int) $idCampus : null;
+
+        $requete->where(function (Builder $lieu) use ($sens, $ville, $idCampus) {
+            if ($idCampus !== null) {
+                $lieu->orWhere('id_campus_'.$sens, $idCampus);
+            }
+            if ($ville !== '') {
+                $lieu->orWhereRaw('LOWER(ville_'.$sens.') = ?', [$ville]);
+            }
+        });
+    }
+
     /**
      * Consulter le detail d'un trajet.
      *
