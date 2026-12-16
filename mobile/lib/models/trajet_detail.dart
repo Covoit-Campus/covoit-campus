@@ -58,12 +58,10 @@ class TrajetDetail {
   factory TrajetDetail.fromJson(Map<String, dynamic> json) => TrajetDetail(
     idTrajet: json['id_trajet'] as int,
     statut: json['statut_trajet'] as String,
-    dateHeureDepart: DateTime.parse(
-      json['date_heure_depart'] as String,
-    ).toLocal(),
-    dateHeureArrivee: DateTime.parse(
-      json['date_heure_arrivee'] as String,
-    ).toLocal(),
+    dateHeureDepart: DateTime.parse(json['date_heure_depart'] as String)
+        .toLocal(),
+    dateHeureArrivee: DateTime.parse(json['date_heure_arrivee'] as String)
+        .toLocal(),
     depart: LieuTrajet.fromJson(json['depart'] as Map<String, dynamic>),
     arrivee: LieuTrajet.fromJson(json['arrivee'] as Map<String, dynamic>),
     distanceKm: (json['distance_km'] as num).toDouble(),

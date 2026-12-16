@@ -48,7 +48,9 @@ class DetailTrajetScreen extends StatelessWidget {
               avecFondDeCarte: avecFondDeCarte,
             ),
       // toujours visibles en bas, meme quand le detail defile
-      bottomNavigationBar: trajet == null ? null : _BoutonsDuBas(trajet: trajet),
+      bottomNavigationBar: trajet == null
+          ? null
+          : _BoutonsDuBas(trajet: trajet),
     );
   }
 }
@@ -536,7 +538,11 @@ class _CarteHoraires extends StatelessWidget {
 }
 
 class _Etape {
-  const _Etape({required this.heure, required this.titre, required this.detail});
+  const _Etape({
+    required this.heure,
+    required this.titre,
+    required this.detail,
+  });
 
   final DateTime? heure;
   final String titre;

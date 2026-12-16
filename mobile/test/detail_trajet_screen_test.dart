@@ -238,7 +238,10 @@ void main() {
       passagers: [() async => const <PassagerTrajet>[]],
     );
 
-    expect(find.text("Aucun passager confirmé pour l'instant."), findsOneWidget);
+    expect(
+      find.text("Aucun passager confirmé pour l'instant."),
+      findsOneWidget,
+    );
   });
 
   testWidgets('passagers en erreur : le trajet reste affiché et on peut '
@@ -284,9 +287,7 @@ void main() {
     }
   });
 
-  testWidgets("un membre ouvre l'itinéraire et la réservation", (
-    tester,
-  ) async {
+  testWidgets("un membre ouvre l'itinéraire et la réservation", (tester) async {
     await afficher(tester, [() async => trajetDemo()]);
 
     await toucher(tester, "Voir l'itinéraire");
@@ -308,9 +309,7 @@ void main() {
     expect(find.text('Détail du trajet'), findsOneWidget);
   });
 
-  testWidgets('trajet annulé : bandeau et aucune action (A1)', (
-    tester,
-  ) async {
+  testWidgets('trajet annulé : bandeau et aucune action (A1)', (tester) async {
     await afficher(
       tester,
       [
@@ -465,7 +464,10 @@ void main() {
     });
 
     expect(sophie.nomCourt, 'Sophie G.');
-    expect(sophie.adresseRendezVous, 'Rond-point de la Négresse, 64200 Biarritz');
+    expect(
+      sophie.adresseRendezVous,
+      'Rond-point de la Négresse, 64200 Biarritz',
+    );
     expect(hugo.nbPlaces, 2);
     expect(hugo.adresseRendezVous, isNull);
   });

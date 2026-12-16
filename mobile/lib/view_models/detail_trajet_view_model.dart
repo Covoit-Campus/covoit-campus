@@ -13,8 +13,7 @@ enum DetailTrajetEtat { chargement, erreur, succes }
 class DetailTrajetViewModel extends ChangeNotifier {
   DetailTrajetViewModel(this._service, this.idTrajet);
 
-  static const messageIntrouvable =
-      "Ce trajet n'existe pas ou a été supprimé.";
+  static const messageIntrouvable = "Ce trajet n'existe pas ou a été supprimé.";
 
   final TrajetService _service;
   final int idTrajet;
