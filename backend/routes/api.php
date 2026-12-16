@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdresseController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CampusController;
 use App\Http\Controllers\Api\DevController;
@@ -49,5 +50,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/trajets/{trajet}/passagers', PassagersTrajetController::class)->whereNumber('trajet');
         // apercu d'itineraire sans enregistrement (TS22)
         Route::post('/itineraires', ItineraireController::class);
+        // suggestions pendant la saisie d'une adresse, limitees a 60 appels par minute (TS21)
+        Route::get('/adresses', [AdresseController::class, 'index'])->middleware('throttle:adresses');
     });
 });
