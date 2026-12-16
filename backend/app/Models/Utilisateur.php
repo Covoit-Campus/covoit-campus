@@ -104,6 +104,26 @@ class Utilisateur extends Authenticatable
     }
 
     /**
+     * Les trajets qu'il a publies comme conducteur.
+     *
+     * @return HasMany<Trajet, $this>
+     */
+    public function trajets(): HasMany
+    {
+        return $this->hasMany(Trajet::class, 'id_conducteur');
+    }
+
+    /**
+     * Ses demandes de reservation comme passager.
+     *
+     * @return HasMany<Reservation, $this>
+     */
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class, 'id_passager');
+    }
+
+    /**
      * Vrai si le compte peut utiliser l'appli (ni suspendu, ni banni).
      */
     public function estActif(): bool

@@ -6,6 +6,7 @@ use Database\Factories\VoitureFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Vehicule d'un conducteur (table voiture), identifie par sa plaque.
@@ -55,5 +56,15 @@ class Voiture extends Model
     public function conducteur(): BelongsTo
     {
         return $this->belongsTo(Utilisateur::class, 'id_conducteur');
+    }
+
+    /**
+     * Les trajets faits avec cette voiture.
+     *
+     * @return HasMany<Trajet, $this>
+     */
+    public function trajets(): HasMany
+    {
+        return $this->hasMany(Trajet::class, 'plaque_immatriculation');
     }
 }
