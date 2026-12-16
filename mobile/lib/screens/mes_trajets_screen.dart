@@ -23,6 +23,8 @@ class MesTrajetsScreen extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Mes trajets'),
           bottom: const TabBar(
+            // la barre verte prend toute la largeur de l'onglet
+            indicatorSize: TabBarIndicatorSize.tab,
             labelColor: AppColors.primary,
             unselectedLabelColor: AppColors.textSecondary,
             indicatorColor: AppColors.primary,
@@ -173,7 +175,7 @@ class _AucunTrajet extends StatelessWidget {
   }
 }
 
-/// Une carte de la liste : statut, trajet, date et places restantes.
+/// Une carte de la liste : statut, trajet, date, passagers et places restantes.
 class CarteMonTrajet extends StatelessWidget {
   const CarteMonTrajet({super.key, required this.trajet, this.onTap});
 
@@ -183,7 +185,6 @@ class CarteMonTrajet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final places = trajet.placesLibres;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -198,14 +199,14 @@ class CarteMonTrajet extends StatelessWidget {
               _Badge(trajet: trajet),
               const SizedBox(height: 8),
               Semantics(
-                label: 'De ${trajet.villeDepart} à ${trajet.villeArrivee}',
+                label: 'De ${trajet.depart} à ${trajet.arrivee}',
                 excludeSemantics: true,
                 child: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 6,
                   children: [
                     Text(
-                      trajet.villeDepart,
+                      trajet.depart,
                       style: textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -216,7 +217,7 @@ class CarteMonTrajet extends StatelessWidget {
                       color: AppColors.textPrimary,
                     ),
                     Text(
-                      trajet.villeArrivee,
+                      trajet.arrivee,
                       style: textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -229,19 +230,93 @@ class CarteMonTrajet extends StatelessWidget {
                 dateCourte(trajet.dateHeureDepart, DateTime.now()),
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
-              if (trajet.statut == MonTrajet.statutPublie) ...[
+              if (_pied(trajet) case final pied?) ...[
                 const Divider(height: 24),
-                Text(
-                  places == 0
-                      ? 'Plus de place disponible'
-                      : places > 1
-                      ? '$places places restantes'
-                      : '1 place restante',
-                  style: const TextStyle(color: AppColors.textSecondary),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        pied,
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ),
+                    if (trajet.passagers.isNotEmpty)
+                      _Bulles(passagers: trajet.passagers),
+                  ],
                 ),
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bas de la carte : passagers confirmés et, pour un trajet publié, places
+/// restantes. Rien pour un trajet annulé ou terminé sans passager.
+String? _pied(MonTrajet trajet) {
+  final confirmes = switch (trajet.nbPassagersConfirmes) {
+    0 => null,
+    1 => '1 passager confirmé',
+    final n => '$n passagers confirmés',
+  };
+  final places = trajet.statut != MonTrajet.statutPublie || trajet.complet
+      ? null
+      : trajet.placesLibres > 1
+      ? '${trajet.placesLibres} places restantes'
+      : '1 place restante';
+
+  final morceaux = [?confirmes, ?places];
+  return morceaux.isEmpty ? null : morceaux.join(' • ');
+}
+
+/// Bulles des passagers confirmés, qui se chevauchent comme sur la maquette.
+/// Purement indicatives : on ne peut pas les toucher.
+class _Bulles extends StatelessWidget {
+  const _Bulles({required this.passagers});
+
+  final List<PassagerBulle> passagers;
+
+  static const _taille = 28.0;
+  static const _decalage = 18.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: _taille + _decalage * (passagers.length - 1),
+        height: _taille,
+        child: Stack(
+          children: [
+            for (final (i, passager) in passagers.indexed)
+              Positioned(
+                left: i * _decalage,
+                child: Container(
+                  // liseré blanc pour séparer les bulles
+                  padding: const EdgeInsets.all(2),
+                  decoration: const BoxDecoration(
+                    color: AppColors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: CircleAvatar(
+                    radius: _taille / 2 - 2,
+                    backgroundColor: AppColors.primaryLight,
+                    foregroundImage: passager.photoUrl == null
+                        ? null
+                        : NetworkImage(passager.photoUrl!),
+                    child: Text(
+                      passager.initiale,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

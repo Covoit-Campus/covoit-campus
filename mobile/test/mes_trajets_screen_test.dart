@@ -97,9 +97,43 @@ void main() {
     expect(find.text('Actif'), findsOneWidget);
     expect(find.text('2 places restantes'), findsOneWidget);
     expect(find.text('Complet'), findsOneWidget);
-    expect(find.text('Plus de place disponible'), findsOneWidget);
     expect(find.text('Terminé'), findsOneWidget);
     expect(find.text('Annulé'), findsOneWidget);
+  });
+
+  testWidgets('campus, passagers confirmés et bulles (maquette 33)', (
+    tester,
+  ) async {
+    await afficher(tester, [
+      () async => PageMesTrajets(
+        trajets: [
+          MonTrajet(
+            idTrajet: 1,
+            dateHeureDepart: DateTime(2026, 12, 18, 8, 30),
+            villeDepart: 'Bidart',
+            villeArrivee: 'Anglet',
+            campusArrivee: 'Montaury',
+            placesLibres: 1,
+            statut: MonTrajet.statutPublie,
+            nbPassagersConfirmes: 2,
+            passagers: const [
+              PassagerBulle(prenom: 'Sophie'),
+              PassagerBulle(prenom: 'Hugo'),
+            ],
+          ),
+        ],
+        derniere: true,
+      ),
+    ]);
+
+    expect(find.text('Campus Montaury'), findsOneWidget);
+    expect(
+      find.text('2 passagers confirmés • 1 place restante'),
+      findsOneWidget,
+    );
+    // une bulle par passager, avec l'initiale quand il n'y a pas de photo
+    expect(find.byType(CircleAvatar), findsNWidgets(2));
+    expect(find.text('S'), findsOneWidget);
   });
 
   testWidgets('toucher un trajet ouvre son détail (A2)', (tester) async {
@@ -194,10 +228,20 @@ void main() {
       'ville_arrivee': 'Anglet',
       'nb_places_passagers_libres': 0,
       'statut_trajet': 'publié',
+      'campus_depart': null,
+      'campus_arrivee': 'Montaury',
+      'nb_passagers_confirmes': 3,
+      'passagers': [
+        {'prenom': 'Sophie', 'photo_url': null},
+      ],
     });
 
     expect(t.idTrajet, 4);
     expect(t.complet, isTrue);
+    expect(t.depart, 'Bidart');
+    expect(t.arrivee, 'Campus Montaury');
+    expect(t.nbPassagersConfirmes, 3);
+    expect(t.passagers.single.initiale, 'S');
     expect(t.dateHeureDepart, DateTime.utc(2026, 12, 17, 8, 15).toLocal());
   });
 }
