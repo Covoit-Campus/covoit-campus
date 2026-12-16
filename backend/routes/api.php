@@ -41,5 +41,6 @@ Route::prefix('v1')->group(function () {
         Route::get('/me/trajets', [MesTrajetsController::class, 'index']);
         Route::post('/voitures', [VoitureController::class, 'store']);
         Route::get('/voitures/{plaque}', [VoitureController::class, 'show']);
+        Route::get('/trajets/{trajet}', [TrajetController::class, 'show'])->whereNumber('trajet');
     });
 });

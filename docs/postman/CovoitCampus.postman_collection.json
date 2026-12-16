@@ -26,6 +26,10 @@
     {
       "key": "code",
       "value": "coller ici le code du deep link"
+    },
+    {
+      "key": "id_trajet",
+      "value": "1"
     }
   ],
   "item": [
@@ -540,6 +544,59 @@
               ]
             },
             "description": "Meme recherche avec un jeton : en plus id_trajet et le conducteur (identifiant, prenom, adresse de la photo)."
+          }
+        },
+        {
+          "name": "Détail d'un trajet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/trajets/{{id_trajet}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets",
+                "{{id_trajet}}"
+              ]
+            },
+            "description": "Détail d'un trajet pour un membre connecté. est_conducteur dit si l'appli affiche Modifier / Annuler / Voir les passagers. La plaque n'est donnée qu'au conducteur et aux passagers acceptés. 404 si le trajet n'existe pas."
+          }
+        },
+        {
+          "name": "Mes trajets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me/trajets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "trajets"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Trajets publies par le membre connecte, et seulement les siens. Les trajets a venir d'abord (du plus proche au plus lointain), puis les trajets passes, termines ou annules (du plus recent au plus ancien). 20 par page : cocher page pour la suite. Chaque trajet : id, date et heure de depart, villes, campus de depart et d'arrivee (ou null), places restantes, statut, nombre de passagers acceptes et prenom et photo des 3 premiers. 200 (liste vide possible), 401 sans jeton."
           }
         }
       ]
