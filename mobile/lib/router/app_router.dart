@@ -12,7 +12,6 @@ import '../screens/connexion/connexion_screen.dart';
 import '../screens/detail_trajet_screen.dart';
 import '../screens/devenir_conducteur_screen.dart';
 import '../screens/home_screen.dart';
-import '../screens/detail_trajet_provisoire_screen.dart';
 import '../screens/mes_trajets_screen.dart';
 import '../screens/passagers_screen.dart';
 import '../screens/modifier_profil_screen.dart';
