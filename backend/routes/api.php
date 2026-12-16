@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\DevController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\MesTrajetsController;
 use App\Http\Controllers\Api\ProfilController;
+use App\Http\Controllers\Api\TrajetController;
 use App\Http\Controllers\Api\VoitureController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
