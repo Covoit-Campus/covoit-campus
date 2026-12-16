@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/profil.dart';
 import '../models/utilisateur.dart';
+import '../models/mon_trajet.dart';
 import '../screens/a_venir_screen.dart';
 import '../screens/admin/admin_accueil_screen.dart';
 import '../screens/admin/admin_etablissement_accueil_screen.dart';
@@ -10,7 +11,9 @@ import '../screens/ajouter_vehicule_screen.dart';
 import '../screens/connexion/connexion_screen.dart';
 import '../screens/devenir_conducteur_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/detail_trajet_provisoire_screen.dart';
 import '../screens/mes_trajets_screen.dart';
+import '../screens/passagers_screen.dart';
 import '../screens/modifier_profil_screen.dart';
 import '../screens/navigation_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
@@ -26,6 +29,7 @@ import '../services/vehicule_service.dart';
 import '../view_models/ajouter_vehicule_view_model.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/mes_trajets_view_model.dart';
+import '../view_models/passagers_view_model.dart';
 import '../view_models/modifier_profil_view_model.dart';
 import '../view_models/onboarding_view_model.dart';
 import '../view_models/profil_view_model.dart';
@@ -44,6 +48,10 @@ abstract final class AppRoutes {
   /// Détail d'un trajet (US15, TS34), ouvert depuis « Mes trajets ».
   static const trajet = '/trajets/:id';
   static String trajetDe(int id) => '/trajets/$id';
+
+  /// Passagers acceptés d'un trajet, pour son conducteur (TS38, maquette 121).
+  static const passagers = '/trajets/:id/passagers';
+  static String passagersDe(int id) => '/trajets/$id/passagers';
   static const messages = '/messages';
 
   /// Présentation du service (US01), accessible connecté ou non.
@@ -241,7 +249,33 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
           child: VehiculeScreen(vientDEtreAjoute: state.extra == true),
         ),
       ),
-      aVenir(AppRoutes.trajet, 'Détail du trajet', 'TS34'),
+      // Détail provisoire (TS34 à venir) : garde le bouton « Voir les passagers ».
+      GoRoute(
+        path: AppRoutes.trajet,
+        builder: (context, state) => DetailTrajetProvisoireScreen(
+          idTrajet: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          trajet: switch (state.extra) {
+            MonTrajet t => t,
+            _ => null,
+          },
+        ),
+      ),
+      // Passagers d'un trajet (TS38) : chargés à l'ouverture.
+      GoRoute(
+        path: AppRoutes.passagers,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => PassagersViewModel(
+            TrajetService(context.read<ApiClient>()),
+            int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          )..charger(),
+          child: PassagersScreen(
+            trajet: switch (state.extra) {
+              MonTrajet t => t,
+              _ => null,
+            },
+          ),
+        ),
+      ),
       aVenir(AppRoutes.avis, 'Mes avis', 'à planifier'),
       aVenir(AppRoutes.preferences, 'Préférences de voyage', 'à planifier'),
       aVenir(
