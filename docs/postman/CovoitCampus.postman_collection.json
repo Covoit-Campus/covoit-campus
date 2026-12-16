@@ -726,6 +726,40 @@
             },
             "description": "Trajets publies par le membre connecte, et seulement les siens. Les trajets a venir d'abord (du plus proche au plus lointain), puis les trajets passes, termines ou annules (du plus recent au plus ancien). 20 par page : cocher page pour la suite. Chaque trajet : id, date et heure de depart, villes, campus de depart et d'arrivee (ou null), places restantes, statut, nombre de passagers acceptes et prenom et photo des 3 premiers. 200 (liste vide possible), 401 sans jeton."
           }
+        },
+        {
+          "name": "Passagers d'un trajet (conducteur)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/trajets/1/passagers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets",
+                "1",
+                "passagers"
+              ]
+            },
+            "description": "Passagers acceptes du trajet (TS37), pour son conducteur seulement : prenom, nom, photo, places, point de rendez-vous, note (null jusqu a la V2). 403 pour un autre membre, 401 sans jeton, 404 si le trajet n existe pas. Remplacer 1 par un trajet du membre connecte."
+          }
         }
       ]
     }
