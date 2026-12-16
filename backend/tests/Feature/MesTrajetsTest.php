@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Campus;
+use App\Models\Reservation;
 use App\Models\Trajet;
 use App\Models\Utilisateur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -52,9 +54,37 @@ class MesTrajetsTest extends TestCase
                 'date_heure_depart' => Carbon::parse('2026-12-18 08:15:00')->toIso8601String(),
                 'ville_depart' => 'Bidart',
                 'ville_arrivee' => 'Anglet',
+                'campus_depart' => null,
+                'campus_arrivee' => null,
                 'nb_places_passagers_libres' => 2,
                 'statut_trajet' => 'publié',
+                'nb_passagers_confirmes' => 0,
+                'passagers' => [],
             ]);
+    }
+
+    public function test_campus_et_passagers_acceptes_pour_la_carte(): void
+    {
+        $montaury = Campus::factory()->create(['nom_campus' => 'Montaury']);
+        $trajet = $this->trajet('2026-12-18 08:15:00', ['id_campus_arrivee' => $montaury->id_campus]);
+        foreach (['Sophie', 'Hugo', 'Lucas', 'Emma'] as $prenom) {
+            Reservation::factory()->acceptee()->create([
+                'id_trajet' => $trajet->id_trajet,
+                'id_passager' => Utilisateur::factory()->create(['prenom' => $prenom])->id_utilisateur,
+            ]);
+        }
+        // une demande en attente n'est pas un passager confirme
+        Reservation::factory()->create(['id_trajet' => $trajet->id_trajet]);
+        Sanctum::actingAs($this->conducteur);
+
+        $this->getJson('/api/v1/me/trajets')
+            ->assertOk()
+            ->assertJsonPath('data.0.campus_depart', null)
+            ->assertJsonPath('data.0.campus_arrivee', 'Montaury')
+            ->assertJsonPath('data.0.nb_passagers_confirmes', 4)
+            // 3 bulles au plus
+            ->assertJsonCount(3, 'data.0.passagers')
+            ->assertJsonPath('data.0.passagers.0', ['prenom' => 'Sophie', 'photo_url' => null]);
     }
 
     public function test_les_trajets_a_venir_sont_en_haut(): void
