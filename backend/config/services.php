@@ -46,4 +46,13 @@ return [
         'app_redirect' => env('KEYCLOAK_APP_REDIRECT', 'covoitcampus://auth'),
     ],
 
+    // calcul d'itineraire (TS22, CGT V2 parties 3.5 et 9.4)
+    // par defaut le serveur public de demonstration : a remplacer par un serveur osrm du projet en production
+    'osrm' => [
+        'url' => env('OSRM_URL', 'https://router.project-osrm.org'),
+        'profil' => env('OSRM_PROFIL', 'driving'),
+        // attente maximum d'osrm (en secondes) avant de repondre 503
+        'delai' => (int) env('OSRM_DELAI', 5),
+    ],
+
 ];
