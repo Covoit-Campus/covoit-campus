@@ -2,25 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../models/vehicule.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_messages.dart';
 
 /// Fiche d'un véhicule (maquettes 111 et 112, US37).
 ///
 /// Composant réutilisable : écran « Mon véhicule » depuis le profil, et plus
-/// tard détail d'un trajet (Sprint 2). Les actions ne sont affichées que si
+/// tard détail d'un trajet (Sprint 2). La plaque n'est affichée que si
 /// [peutModifier] est vrai, c'est-à-dire pour le propriétaire.
 class FicheVehicule extends StatelessWidget {
   const FicheVehicule({
     super.key,
     required this.vehicule,
     this.peutModifier = false,
-    this.onModifier,
-    this.onSupprimer,
   });
 
   final Vehicule vehicule;
   final bool peutModifier;
-  final VoidCallback? onModifier;
-  final VoidCallback? onSupprimer;
 
   @override
   Widget build(BuildContext context) {
@@ -62,24 +59,6 @@ class FicheVehicule extends StatelessWidget {
                   ),
                 ),
               ),
-              if (peutModifier) ...[
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: onModifier,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Modifier mon véhicule'),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: onSupprimer,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.error,
-                    side: const BorderSide(color: AppColors.error),
-                  ),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Supprimer le véhicule'),
-                ),
-              ],
             ],
           ),
         ),
@@ -88,6 +67,55 @@ class FicheVehicule extends StatelessWidget {
   }
 
   static String _places(int n) => n > 1 ? '$n places' : '$n place';
+}
+
+/// Actions du propriétaire, à placer en bas de l'écran (maquette 111).
+class ActionsVehicule extends StatelessWidget {
+  const ActionsVehicule({
+    super.key,
+    required this.onModifier,
+    required this.onSupprimer,
+    this.messageSucces,
+  });
+
+  final VoidCallback onModifier;
+  final VoidCallback onSupprimer;
+
+  /// Confirmation affichée au-dessus des boutons (maquette 110).
+  final String? messageSucces;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      minimum: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (messageSucces != null) ...[
+            SuccessMessage(messageSucces!),
+            const SizedBox(height: 12),
+          ],
+          FilledButton.icon(
+            onPressed: onModifier,
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Modifier mon véhicule'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onSupprimer,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: AppColors.white,
+              foregroundColor: AppColors.error,
+              side: const BorderSide(color: AppColors.error),
+            ),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Supprimer le véhicule'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Photo du véhicule, ou une icône si le conducteur n'en a pas mis.

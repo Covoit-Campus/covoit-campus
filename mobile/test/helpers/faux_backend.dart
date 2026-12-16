@@ -18,12 +18,27 @@ MockClient fauxBackend({
     'prenom': 'Utilisateur',
     'email': 'test@etud.univ-pau.fr',
   };
+  // Après POST /voitures, /me renvoie le véhicule ajouté.
+  var voitureAjoutee = false;
   return MockClient((request) async {
     requetes?.add(request);
     if (sessionExpiree?.call() ?? false) {
       return http.Response('{"message":"Unauthenticated."}', 401);
     }
+    final voiture = {
+      'plaque_immatriculation': 'AB-123-CD',
+      'marque': 'Peugeot',
+      'modele': '208',
+      'couleur': 'Blanche',
+      'nb_places': 4,
+      'peut_modifier': true,
+    };
     switch (request.url.path) {
+      case '/api/v1/voitures':
+        voitureAjoutee = true;
+        return http.Response(jsonEncode({'data': voiture}), 201);
+      case '/api/v1/voitures/AB-123-CD':
+        return http.Response(jsonEncode({'data': voiture}), 200);
       case '/api/v1/health':
         return http.Response('{"status":"ok"}', 200);
       case '/api/v1/auth/token':
@@ -61,6 +76,7 @@ MockClient fauxBackend({
               'email_universitaire': 'test@etud.univ-pau.fr',
               'type_membre': 'étudiant',
               'universite': {'id_universite': 1, 'nom_univ': 'UPPA'},
+              'voitures': [if (voitureAjoutee) voiture],
             },
           }),
           200,

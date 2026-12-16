@@ -46,7 +46,7 @@ class AjouterVoitureRequest extends FormRequest
             'couleur' => ['required', 'string', 'max:50'],
             'annee' => ['nullable', 'integer', 'digits:4'],
             'nb_places' => ['required', 'integer', 'min:2'],
-            'vignette_critair' => ['required', 'integer', 'between:0,5'],
+            'vignette_critair' => ['nullable', 'integer', 'between:0,5'],
             'photo' => ['sometimes', 'image', 'mimes:jpeg,png,webp', 'max:'.self::PHOTO_MAX_KO],
         ];
     }
@@ -73,7 +73,6 @@ class AjouterVoitureRequest extends FormRequest
             'nb_places.required' => 'Le nombre de places est obligatoire.',
             'nb_places.integer' => 'Le nombre de places doit être un nombre entier.',
             'nb_places.min' => 'Le véhicule doit avoir au moins 2 places.',
-            'vignette_critair.required' => "La vignette Crit'Air est obligatoire.",
             'vignette_critair.integer' => "La vignette Crit'Air doit être un nombre de 0 à 5.",
             'vignette_critair.between' => "La vignette Crit'Air doit être un nombre de 0 à 5.",
             'photo.image' => 'La photo doit être une image JPEG, PNG ou WebP.',
