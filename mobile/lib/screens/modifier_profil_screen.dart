@@ -1,11 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_messages.dart';
 import '../view_models/modifier_profil_view_model.dart';
+import '../widgets/formulaire.dart';
 
 /// Formulaire « Modifier le profil » (maquette 15, TS15).
 class ModifierProfilScreen extends StatelessWidget {
@@ -56,7 +57,7 @@ class ModifierProfilScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // Champs modifiables.
-            const _Libelle('Genre'),
+            const LibelleChamp('Genre'),
             DropdownButtonFormField<String?>(
               key: const Key('champ-genre'),
               initialValue: vm.genre,
@@ -72,7 +73,7 @@ class ModifierProfilScreen extends StatelessWidget {
               decoration: InputDecoration(errorText: vm.erreur('genre')),
             ),
             const SizedBox(height: 16),
-            const _Libelle('Téléphone'),
+            const LibelleChamp('Téléphone'),
             TextFormField(
               key: const Key('champ-telephone'),
               initialValue: vm.telephone,
@@ -86,7 +87,7 @@ class ModifierProfilScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const _Libelle('Ma description (bio)'),
+            const LibelleChamp('Ma description (bio)'),
             TextFormField(
               key: const Key('champ-description'),
               initialValue: vm.description,
@@ -147,73 +148,18 @@ Future<void> _enregistrer(
   }
 }
 
-Future<bool> _confirmerAbandon(BuildContext context) async {
-  final abandonner = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Abandonner les modifications ?'),
-      content: const Text('Vos modifications ne seront pas enregistrées.'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Continuer'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Abandonner'),
-        ),
-      ],
-    ),
-  );
-  return abandonner ?? false;
-}
+Future<bool> _confirmerAbandon(BuildContext context) => confirmerAbandon(
+  context,
+  titre: 'Abandonner les modifications ?',
+  message: 'Vos modifications ne seront pas enregistrées.',
+);
 
 Future<void> _choisirPhoto(
   BuildContext context,
   ModifierProfilViewModel vm,
 ) async {
-  final source = await showModalBottomSheet<ImageSource>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Choisir dans la galerie'),
-            onTap: () => Navigator.pop(context, ImageSource.gallery),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Prendre une photo'),
-            onTap: () => Navigator.pop(context, ImageSource.camera),
-          ),
-        ],
-      ),
-    ),
-  );
-  if (source == null) return;
-
-  try {
-    // Photo réduite sur le téléphone avant l'envoi : moins de données
-    // transférées (écoconception). Le serveur la recompresse ensuite.
-    final fichier = await ImagePicker().pickImage(
-      source: source,
-      maxWidth: 1080,
-      maxHeight: 1080,
-      imageQuality: 80,
-    );
-    if (fichier == null) return;
-    vm.choisirPhoto(await fichier.readAsBytes(), fichier.name);
-  } on PlatformException {
-    if (context.mounted) {
-      AppSnackBar.erreur(
-        context,
-        "Impossible d'accéder aux photos ou à l'appareil photo.",
-      );
-    }
-  }
+  final photo = await choisirPhoto(context);
+  if (photo != null) vm.choisirPhoto(photo.octets, photo.nom);
 }
 
 /// Photo actuelle (ou nouvelle photo choisie) et bouton pour la changer.
@@ -293,29 +239,6 @@ class _Photo extends StatelessWidget {
   }
 }
 
-/// Libellé en majuscules au-dessus d'un champ (comme la maquette).
-class _Libelle extends StatelessWidget {
-  const _Libelle(this.texte);
-
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Text(
-        texte.toUpperCase(),
-        style: const TextStyle(
-          color: AppColors.textSecondary,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-}
-
 /// Champ grisé avec un cadenas : information gérée par Keycloak.
 class _ChampLectureSeule extends StatelessWidget {
   const _ChampLectureSeule({required this.libelle, required this.valeur});
@@ -330,7 +253,7 @@ class _ChampLectureSeule extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Libelle(libelle),
+          LibelleChamp(libelle),
           TextFormField(
             initialValue: valeur,
             readOnly: true,

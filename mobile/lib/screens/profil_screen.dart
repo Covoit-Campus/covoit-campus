@@ -67,6 +67,16 @@ Future<void> _modifier(BuildContext context, ProfilViewModel vm) async {
   AppSnackBar.succes(context, 'Vos informations ont bien été mises à jour.');
 }
 
+/// Ouvre « Devenir conducteur » (TS17). Après l'ajout d'un véhicule, recharge
+/// le profil puis affiche la fiche du véhicule (maquette 110).
+Future<void> _devenirConducteur(BuildContext context) async {
+  final vm = context.read<ProfilViewModel>();
+  final plaque = await context.push<String>(AppRoutes.devenirConducteur);
+  if (plaque == null || !context.mounted) return;
+  context.push(AppRoutes.vehiculeDe(plaque), extra: true);
+  await vm.charger();
+}
+
 /// État d'erreur avec « Réessayer » (E1).
 class _Erreur extends StatelessWidget {
   const _Erreur({required this.message, required this.onReessayer});
@@ -281,7 +291,7 @@ class _Menu extends StatelessWidget {
           Icons.directions_car_outlined,
           'Devenir conducteur',
           sousTitre: 'Ajoutez un véhicule pour proposer des trajets',
-          onTap: () => context.push(AppRoutes.devenirConducteur),
+          onTap: () => _devenirConducteur(context),
         ),
       _tuile(
         Icons.tune,

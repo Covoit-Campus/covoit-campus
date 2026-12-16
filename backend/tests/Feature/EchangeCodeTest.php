@@ -130,6 +130,26 @@ class EchangeCodeTest extends TestCase
         $this->assertSame(0, $utilisateur->tokens()->count());
     }
 
+    public function test_compte_banni_apres_connexion_perd_tous_ses_jetons(): void
+    {
+        [$utilisateur, $code] = $this->membreAvecCode();
+        $jeton = $this->postJson('/api/v1/auth/token', ['code' => $code, 'appareil' => 'Pixel 7'])->json('token');
+        $utilisateur->createToken('iPhone');
+        $autreMembre = Utilisateur::factory()->create();
+        $autreMembre->createToken('Pixel 7');
+
+        $utilisateur->update(['statut_compte' => Utilisateur::STATUT_BANNI]);
+
+        $this->withToken($jeton)
+            ->getJson('/api/v1/me')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Votre compte est suspendu ou banni.');
+
+        // deconnecte de tous ses appareils, sans toucher aux autres membres
+        $this->assertSame(0, $utilisateur->tokens()->count());
+        $this->assertSame(1, $autreMembre->tokens()->count());
+    }
+
     public function test_le_jeton_expire_au_bout_de_30_jours(): void
     {
         [, $code] = $this->membreAvecCode();

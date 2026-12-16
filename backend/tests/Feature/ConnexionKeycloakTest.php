@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as UtilisateurSocialite;
 use Mockery;
 use Tests\TestCase;
@@ -157,6 +158,36 @@ class ConnexionKeycloakTest extends TestCase
         $this->assertSame(1, Universite::sole()->nb_personnes);
     }
 
+    public function test_un_nouvel_identifiant_keycloak_garde_le_meme_profil(): void
+    {
+        // son compte keycloak a ete recree : nouvel identifiant mais meme e-mail
+        $membre = Utilisateur::factory()->create([
+            'identifiant_keycloak' => 'ancien-identifiant',
+            'email_universitaire' => 'lea.martin@etud.univ-pau.fr',
+            'id_universite' => Universite::sole()->id_universite,
+        ]);
+        $this->simulerKeycloak($this->identite(['sub' => 'nouvel-identifiant']));
+
+        $this->assertArrayHasKey('code', $this->retourKeycloak());
+
+        $utilisateur = Utilisateur::sole();
+        $this->assertSame($membre->id_utilisateur, $utilisateur->id_utilisateur);
+        $this->assertSame('nouvel-identifiant', $utilisateur->identifiant_keycloak);
+    }
+
+    public function test_rattache_a_la_bonne_universite_parmi_plusieurs(): void
+    {
+        $uppa = Universite::sole();
+        $bordeaux = Universite::factory()->create(['nom_domaine_email' => 'u-bordeaux.fr,etu.u-bordeaux.fr']);
+        $this->simulerKeycloak($this->identite(['email' => 'lea.martin@etu.u-bordeaux.fr']));
+
+        $this->retourKeycloak();
+
+        $this->assertSame($bordeaux->id_universite, Utilisateur::sole()->id_universite);
+        $this->assertSame(1, $bordeaux->refresh()->nb_personnes);
+        $this->assertSame(0, $uppa->refresh()->nb_personnes);
+    }
+
     public function test_adresse_du_personnel(): void
     {
         $this->simulerKeycloak($this->identite(['sub' => 'kc-prof', 'email' => 'jean.dupont@univ-pau.fr']));
@@ -222,6 +253,14 @@ class ConnexionKeycloakTest extends TestCase
         $this->assertSame(0, Utilisateur::count());
     }
 
+    public function test_domaine_qui_ressemble_a_un_partenaire_refuse(): void
+    {
+        $this->simulerKeycloak($this->identite(['email' => 'lea@faux-univ-pau.fr']));
+
+        $this->assertSame('universite_inconnue', $this->retourKeycloak()['erreur']);
+        $this->assertSame(0, Utilisateur::count());
+    }
+
     public function test_keycloak_indisponible(): void
     {
         $this->simulerKeycloak(new ConnectException('injoignable', new RequeteGuzzle('POST', 'http://keycloak:8080')));
@@ -232,6 +271,35 @@ class ConnexionKeycloakTest extends TestCase
     public function test_connexion_annulee_sur_keycloak(): void
     {
         $this->assertSame('connexion_annulee', $this->retourKeycloak('?error=access_denied')['erreur']);
+    }
+
+    public function test_session_expiree_pendant_la_connexion(): void
+    {
+        // le "state" renvoye par keycloak ne correspond plus a la session du navigateur
+        $this->simulerKeycloak(new InvalidStateException);
+
+        $parametres = $this->retourKeycloak();
+
+        $this->assertSame('session_expiree', $parametres['erreur']);
+        $this->assertArrayNotHasKey('code', $parametres);
+    }
+
+    public function test_trop_d_appels_renvoie_429_sur_toutes_les_routes_de_connexion(): void
+    {
+        $this->configurerKeycloak();
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->get('/auth/keycloak')->assertRedirect();
+        }
+
+        // le compteur est commun aux trois routes
+        $this->get('/auth/keycloak')->assertTooManyRequests();
+        $this->get('/auth/keycloak/callback?error=access_denied')->assertTooManyRequests();
+        $this->postJson('/api/v1/auth/token', ['code' => 'peu-importe'])->assertTooManyRequests();
+
+        // une minute plus tard, la connexion remarche
+        $this->travel(61)->seconds();
+        $this->get('/auth/keycloak')->assertRedirect();
     }
 
     public function test_le_code_expire_apres_60_secondes(): void
