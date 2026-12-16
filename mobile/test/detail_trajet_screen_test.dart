@@ -151,6 +151,9 @@ void main() {
 
   Future<void> toucher(WidgetTester tester, String texte) async {
     await tester.ensureVisible(find.text(texte));
+    // laisse la liste defiler avant de toucher, sinon le tap part sous la
+    // barre du bas
+    await tester.pumpAndSettle();
     await tester.tap(find.text(texte));
     await tester.pumpAndSettle();
   }
