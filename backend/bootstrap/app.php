@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ItineraireIndisponibleException;
 use App\Http\Middleware\CompteActif;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -62,6 +63,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // pour les erreurs metier (ex : abort(409, 'Plus de place')) on garde notre message
             if (in_array($status, [400, 409]) && $e->getMessage() !== '') {
+                $message = $e->getMessage();
+            }
+
+            // message lisible quand le calcul d'itineraire (osrm) est indisponible (TS22)
+            if ($e instanceof ItineraireIndisponibleException) {
                 $message = $e->getMessage();
             }
 
