@@ -23,6 +23,9 @@ class FauxVehiculeService implements VehiculeService {
     plaquesDemandees.add(plaque);
     return reponses[_appels++]();
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 const peugeot = Vehicule(
