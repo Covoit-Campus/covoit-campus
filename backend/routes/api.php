@@ -17,6 +17,9 @@ Route::prefix('v1')->group(function () {
     // liste des campus, publique car la recherche marche aussi sans connexion
     Route::get('/campus', [CampusController::class, 'index']);
 
+    // recherche de trajets, publique : sans jeton les infos du conducteur sont masquees (TS31)
+    Route::get('/trajets', [TrajetController::class, 'index']);
+
     // routes de connexion, limitees a 10 appels par minute (429 au dela)
     Route::middleware('throttle:authentification')->group(function () {
         Route::post('/auth/token', [AuthController::class, 'token']);
