@@ -192,22 +192,24 @@ class _CarteEtapes extends StatelessWidget {
               heure: itineraire.dateHeureArrivee,
             ),
             const Divider(height: 1),
-            Row(
+            // passe a la ligne sur un petit ecran plutot que de deborder
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _Pastille(
                   itineraire.texteDistance,
                   AppColors.infoLight,
                   AppColors.info,
                 ),
-                const SizedBox(width: 8),
                 _Pastille(
                   '${itineraire.texteDuree} estimées',
                   AppColors.primaryLight,
                   AppColors.primary,
                 ),
-                const Spacer(),
                 const Text(
-                  CarteTrajet.attribution,
+                  '© OpenStreetMap',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12,
