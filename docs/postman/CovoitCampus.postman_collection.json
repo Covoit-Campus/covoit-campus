@@ -432,7 +432,7 @@
       "name": "Trajets",
       "item": [
         {
-          "name": "Mes trajets",
+          "name": "Rechercher des trajets (sans connexion)",
           "request": {
             "method": "GET",
             "header": [
@@ -441,24 +441,105 @@
                 "value": "application/json"
               }
             ],
+            "auth": {
+              "type": "noauth"
+            },
             "url": {
-              "raw": "{{base_url}}/me/trajets",
+              "raw": "{{base_url}}/trajets?ville_depart=Bidart&ville_arrivee=Anglet&date=2026-12-20&heure=08:00&places=1",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "me",
                 "trajets"
               ],
               "query": [
                 {
-                  "key": "page",
+                  "key": "ville_depart",
+                  "value": "Bidart",
+                  "description": "Ville de depart (ou id_campus_depart)"
+                },
+                {
+                  "key": "ville_arrivee",
+                  "value": "Anglet",
+                  "description": "Ville d'arrivee (ou id_campus_arrivee)"
+                },
+                {
+                  "key": "date",
+                  "value": "2026-12-20",
+                  "description": "Obligatoire, AAAA-MM-JJ, jamais passee"
+                },
+                {
+                  "key": "heure",
+                  "value": "08:00",
+                  "description": "Facultatif : heure de depart minimale"
+                },
+                {
+                  "key": "places",
                   "value": "1",
-                  "disabled": true
+                  "description": "Facultatif : places libres minimum (1 par defaut)"
                 }
               ]
             },
-            "description": "Trajets publies par le membre connecte, et seulement les siens. Les trajets a venir d'abord (du plus proche au plus lointain), puis les trajets passes, termines ou annules (du plus recent au plus ancien). 20 par page : cocher page pour la suite. Chaque trajet : id, date et heure de depart, villes, campus de depart et d'arrivee (ou null), places restantes, statut, nombre de passagers acceptes et prenom et photo des 3 premiers. 200 (liste vide possible), 401 sans jeton."
+            "description": "Recherche publique (TS31) : lieux, date, heure et places libres seulement. Trajets publies, a venir, avec assez de places, tries par heure, 20 par page (parametre page). 422 si un critere manque ou si la date est passee."
+          }
+        },
+        {
+          "name": "Rechercher des trajets (connecté)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/trajets?ville_depart=Bidart&ville_arrivee=Anglet&date=2026-12-20&heure=08:00&places=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets"
+              ],
+              "query": [
+                {
+                  "key": "ville_depart",
+                  "value": "Bidart",
+                  "description": "Ville de depart (ou id_campus_depart)"
+                },
+                {
+                  "key": "ville_arrivee",
+                  "value": "Anglet",
+                  "description": "Ville d'arrivee (ou id_campus_arrivee)"
+                },
+                {
+                  "key": "date",
+                  "value": "2026-12-20",
+                  "description": "Obligatoire, AAAA-MM-JJ, jamais passee"
+                },
+                {
+                  "key": "heure",
+                  "value": "08:00",
+                  "description": "Facultatif : heure de depart minimale"
+                },
+                {
+                  "key": "places",
+                  "value": "1",
+                  "description": "Facultatif : places libres minimum (1 par defaut)"
+                }
+              ]
+            },
+            "description": "Meme recherche avec un jeton : en plus id_trajet et le conducteur (identifiant, prenom, adresse de la photo)."
           }
         }
       ]
