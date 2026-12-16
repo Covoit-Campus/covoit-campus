@@ -24,7 +24,6 @@ class FauxTrajetService implements TrajetService {
     pagesDemandees.add(page);
     return reponses[pagesDemandees.length - 1]();
   }
-
 }
 
 MonTrajet trajet(
