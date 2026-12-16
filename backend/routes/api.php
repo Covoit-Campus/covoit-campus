@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CampusController;
 use App\Http\Controllers\Api\DevController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\ItineraireController;
+use App\Http\Controllers\Api\ItineraireTrajetController;
 use App\Http\Controllers\Api\MesTrajetsController;
 use App\Http\Controllers\Api\PassagersTrajetController;
 use App\Http\Controllers\Api\ProfilController;
@@ -48,6 +49,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/trajets/{trajet}', [TrajetController::class, 'show'])->whereNumber('trajet');
         // passagers acceptes d'un trajet, pour son conducteur seulement (TS37)
         Route::get('/trajets/{trajet}/passagers', PassagersTrajetController::class)->whereNumber('trajet');
+        // itineraire d'un trajet pour la carte, trace calcule une seule fois (TS35)
+        Route::get('/trajets/{trajet}/itineraire', ItineraireTrajetController::class)->whereNumber('trajet');
         // apercu d'itineraire sans enregistrement (TS22)
         Route::post('/itineraires', ItineraireController::class);
         // suggestions pendant la saisie d'une adresse, limitees a 60 appels par minute (TS21)

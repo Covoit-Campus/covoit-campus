@@ -882,6 +882,55 @@
             },
             "description": "Passagers acceptes du trajet (TS37), pour son conducteur seulement : prenom, nom, photo, places, point de rendez-vous, note (null jusqu a la V2). 403 pour un autre membre, 401 sans jeton, 404 si le trajet n existe pas. Remplacer 1 par un trajet du membre connecte."
           }
+        },
+        {
+          "name": "Itinéraire d'un trajet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/trajets/{{id_trajet}}/itineraire",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets",
+                "{{id_trajet}}",
+                "itineraire"
+              ]
+            },
+            "description": "Itineraire d'un trajet (TS35) pour tout membre connecte : depart, arrivee, points de rendez-vous dans l'ordre avec leurs heures, distance et duree enregistrees, et trace de la route (liste de [latitude, longitude]) pour la carte. Le trace est calcule par OSRM une seule fois puis garde en cache. OSRM indisponible : 200 quand meme, trace a null et message_trace (E1). 404 si le trajet n'existe pas, 401 sans jeton."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 : itineraire recu', () => pm.response.to.have.status(200));",
+                  "pm.test('trace ou message', () => {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.trace !== null || data.message_trace !== null).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
