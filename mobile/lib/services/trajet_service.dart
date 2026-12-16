@@ -1,5 +1,6 @@
 import '../models/mon_trajet.dart';
 import '../models/passager.dart';
+import '../models/trajet_detail.dart';
 import 'api_client.dart';
 
 /// Une page de la liste « Mes trajets ».
@@ -12,7 +13,7 @@ class PageMesTrajets {
   final bool derniere;
 }
 
-/// Trajets du membre connecté (US09).
+/// Trajets du membre connecté (US09) et détail d'un trajet (US15).
 class TrajetService {
   TrajetService(this._client);
 
@@ -30,6 +31,12 @@ class TrajetService {
       ],
       derniere: (meta['current_page'] as int) >= (meta['last_page'] as int),
     );
+  }
+
+  /// GET /v1/trajets/{id} (TS33). Laravel emballe la ressource dans « data ».
+  Future<TrajetDetail> fetchTrajet(int id) async {
+    final body = await _client.get('/v1/trajets/$id') as Map<String, dynamic>;
+    return TrajetDetail.fromJson(body['data'] as Map<String, dynamic>);
   }
 
   /// GET /v1/trajets/{id}/passagers (TS37) : passagers acceptés, conducteur
