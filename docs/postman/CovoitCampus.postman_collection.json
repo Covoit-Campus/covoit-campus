@@ -56,6 +56,31 @@
               "type": "noauth"
             }
           }
+        },
+        {
+          "name": "Liste des campus",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/campus",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "campus"
+              ]
+            },
+            "description": "Liste publique des campus (mise en cache une journée). Sert aux formulaires de recherche et de publication."
+          }
         }
       ]
     },
