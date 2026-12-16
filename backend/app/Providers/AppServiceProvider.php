@@ -38,6 +38,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->ip());
         });
 
+        // suggestions d'adresses : 60 appels par minute et par membre, pour proteger l'api de l'ign (TS21)
+        RateLimiter::for('adresses', function (Request $request) {
+            return Limit::perMinute(60)->by('adresses:'.($request->user()?->getAuthIdentifier() ?? $request->ip()));
+        });
+
         // doc scramble : les routes demandent le jeton sanctum (bouton "Authorize" sur /docs/api)
         Scramble::configure()->withDocumentTransformers(function (OpenApi $openApi) {
             $openApi->secure(SecurityScheme::http('bearer'));

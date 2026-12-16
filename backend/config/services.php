@@ -55,4 +55,16 @@ return [
         'delai' => (int) env('OSRM_DELAI', 5),
     ],
 
+    // suggestions d'adresses : API de geocodage de l'IGN, gratuite et sans cle (TS21, CGT V2 partie 3.5)
+    'geocodage' => [
+        'url' => env('GEOCODAGE_URL', 'https://data.geopf.fr/geocodage'),
+        // departements cherches en premier, separes par des virgules : Pyrenees-Atlantiques et Landes
+        'departements' => env('GEOCODAGE_DEPARTEMENTS', '64,40'),
+        // point de reference : Bayonne, entre les campus partenaires
+        'latitude' => (float) env('GEOCODAGE_LATITUDE', 43.4929),
+        'longitude' => (float) env('GEOCODAGE_LONGITUDE', -1.4748),
+        // attente maximum de l'ign (en secondes) avant de repondre 503
+        'delai' => (int) env('GEOCODAGE_DELAI', 3),
+    ],
+
 ];

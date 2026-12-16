@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\AdressesIndisponiblesException;
 use App\Exceptions\ItineraireIndisponibleException;
 use App\Http\Middleware\CompteActif;
 use Illuminate\Auth\AuthenticationException;
@@ -66,8 +67,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 $message = $e->getMessage();
             }
 
-            // message lisible quand le calcul d'itineraire (osrm) est indisponible (TS22)
-            if ($e instanceof ItineraireIndisponibleException) {
+            // message lisible quand osrm (TS22) ou l'ign (TS21) est indisponible
+            if ($e instanceof ItineraireIndisponibleException || $e instanceof AdressesIndisponiblesException) {
                 $message = $e->getMessage();
             }
 

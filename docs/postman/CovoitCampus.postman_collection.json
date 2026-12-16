@@ -561,6 +561,93 @@
       ]
     },
     {
+      "name": "Adresses",
+      "item": [
+        {
+          "name": "Suggestions d'adresses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 : 5 suggestions au maximum', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().data).to.have.lengthOf.at.most(5);",
+                  "    pm.expect(pm.response.json().data[0]).to.include.keys('libelle', 'ville', 'code_postal', 'latitude', 'longitude');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/adresses?q=place des basques",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "adresses"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "place des basques"
+                }
+              ]
+            },
+            "description": "Suggestions pendant la saisie, avec l'API de geocodage de l'IGN : celles des Pyrenees-Atlantiques et des Landes d'abord. Liste vide si l'adresse est introuvable. 401 sans jeton, 429 apres 60 appels par minute, 503 si l'IGN est indisponible."
+          }
+        },
+        {
+          "name": "Saisie trop courte (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 : 3 caracteres au minimum', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/adresses?q=ba",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "adresses"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "ba"
+                }
+              ]
+            },
+            "description": "Moins de 3 caracteres : l'IGN n'est pas appelee."
+          }
+        }
+      ]
+    },
+    {
       "name": "Trajets",
       "item": [
         {
