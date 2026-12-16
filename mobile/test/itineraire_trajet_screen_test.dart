@@ -158,10 +158,7 @@ void main() {
     await afficher(tester, [() async => itineraireDemo(avecTrace: false)]);
 
     expect(find.byType(CarteTrajet), findsNothing);
-    expect(
-      find.textContaining('momentanément indisponible'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('momentanément indisponible'), findsOneWidget);
     expect(
       find.text('Les étapes du trajet restent affichées ci-dessous.'),
       findsOneWidget,

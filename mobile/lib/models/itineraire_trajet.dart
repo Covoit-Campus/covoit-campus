@@ -56,18 +56,17 @@ class ItineraireTrajet {
     return ItineraireTrajet(
       idTrajet: json['id_trajet'] as int,
       statut: json['statut_trajet'] as String,
-      dateHeureDepart: DateTime.parse(
-        json['date_heure_depart'] as String,
-      ).toLocal(),
-      dateHeureArrivee: DateTime.parse(
-        json['date_heure_arrivee'] as String,
-      ).toLocal(),
+      dateHeureDepart: DateTime.parse(json['date_heure_depart'] as String)
+          .toLocal(),
+      dateHeureArrivee: DateTime.parse(json['date_heure_arrivee'] as String)
+          .toLocal(),
       distanceKm: (json['distance_km'] as num).toDouble(),
       dureeMinutes: (json['duree_estimee_minutes'] as num).toInt(),
       depart: LieuTrajet.fromJson(json['depart'] as Map<String, dynamic>),
       arrivee: LieuTrajet.fromJson(json['arrivee'] as Map<String, dynamic>),
       pointsRendezVous: [
-        for (final p in json['points_rendez_vous'] as List<dynamic>? ?? const [])
+        for (final p
+            in json['points_rendez_vous'] as List<dynamic>? ?? const [])
           PointRendezVous.fromJson(p as Map<String, dynamic>),
       ],
       // [latitude, longitude] pour chaque point du trace
