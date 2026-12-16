@@ -11,6 +11,9 @@ import 'package:provider/provider.dart';
 
 /// Faux service : renvoie les pages prévues, dans l'ordre.
 class FauxTrajetService implements TrajetService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
   FauxTrajetService(this.reponses);
 
   final List<Future<PageMesTrajets> Function()> reponses;
@@ -22,9 +25,6 @@ class FauxTrajetService implements TrajetService {
     return reponses[pagesDemandees.length - 1]();
   }
 
-  // les autres methodes du service ne servent pas ici
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 MonTrajet trajet(

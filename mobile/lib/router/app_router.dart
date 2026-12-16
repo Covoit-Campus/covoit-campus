@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/profil.dart';
 import '../models/utilisateur.dart';
+import '../models/mon_trajet.dart';
 import '../screens/a_venir_screen.dart';
 import '../screens/admin/admin_accueil_screen.dart';
 import '../screens/admin/admin_etablissement_accueil_screen.dart';
@@ -12,6 +13,7 @@ import '../screens/detail_trajet_screen.dart';
 import '../screens/devenir_conducteur_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/mes_trajets_screen.dart';
+import '../screens/passagers_screen.dart';
 import '../screens/modifier_profil_screen.dart';
 import '../screens/navigation_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
@@ -28,6 +30,7 @@ import '../view_models/ajouter_vehicule_view_model.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/detail_trajet_view_model.dart';
 import '../view_models/mes_trajets_view_model.dart';
+import '../view_models/passagers_view_model.dart';
 import '../view_models/modifier_profil_view_model.dart';
 import '../view_models/onboarding_view_model.dart';
 import '../view_models/profil_view_model.dart';
@@ -47,6 +50,10 @@ abstract final class AppRoutes {
   static const trajet = '/trajets/:id';
   static String trajetDe(int id) => '/trajets/$id';
 
+  /// Passagers acceptés d'un trajet, pour son conducteur (TS38, maquette 121).
+  static const passagers = '/trajets/:id/passagers';
+  static String passagersDe(int id) => '/trajets/$id/passagers';
+
   /// Écrans ouverts depuis le détail d'un trajet, sous-routes de [trajet].
   static const itineraire = 'itineraire'; // TS36
   static String itineraireDe(int id) => '/trajets/$id/$itineraire';
@@ -54,8 +61,6 @@ abstract final class AppRoutes {
   static String modifierTrajetDe(int id) => '/trajets/$id/$modifierTrajet';
   static const annulerTrajet = 'annuler'; // TS30
   static String annulerTrajetDe(int id) => '/trajets/$id/$annulerTrajet';
-  static const passagers = 'passagers'; // TS38
-  static String passagersDe(int id) => '/trajets/$id/$passagers';
   static const reserver = 'reserver'; // Sprint 3
   static String reserverDe(int id) => '/trajets/$id/$reserver';
   static const demandes = 'demandes'; // Sprint 3
@@ -257,6 +262,23 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
           child: VehiculeScreen(vientDEtreAjoute: state.extra == true),
         ),
       ),
+      // Passagers d'un trajet (TS38), avant le detail pour que
+      // /trajets/{id}/passagers ouvre bien cet ecran.
+      GoRoute(
+        path: AppRoutes.passagers,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => PassagersViewModel(
+            TrajetService(context.read<ApiClient>()),
+            int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          )..charger(),
+          child: PassagersScreen(
+            trajet: switch (state.extra) {
+              MonTrajet t => t,
+              _ => null,
+            },
+          ),
+        ),
+      ),
       // Détail d'un trajet (TS34), chargé à l'ouverture depuis son numéro.
       // Ses boutons ouvrent les écrans des autres US, « à venir » en attendant.
       GoRoute(
@@ -273,7 +295,6 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
           aVenir(AppRoutes.itineraire, 'Itinéraire', 'TS36'),
           aVenir(AppRoutes.modifierTrajet, 'Modifier le trajet', 'TS28'),
           aVenir(AppRoutes.annulerTrajet, 'Annuler le trajet', 'TS30'),
-          aVenir(AppRoutes.passagers, 'Passagers', 'TS38'),
           aVenir(AppRoutes.reserver, 'Réserver ce trajet', 'Sprint 3'),
           aVenir(AppRoutes.demandes, 'Demandes de réservation', 'Sprint 3'),
         ],

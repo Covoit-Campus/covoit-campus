@@ -1,3 +1,4 @@
+import 'package:covoit_campus/models/passager.dart';
 import 'package:covoit_campus/models/trajet_detail.dart';
 import 'package:covoit_campus/screens/detail_trajet_screen.dart';
 import 'package:covoit_campus/services/api_client.dart';
@@ -15,7 +16,7 @@ class FauxTrajetService implements TrajetService {
   FauxTrajetService(this.reponses, this.reponsesPassagers);
 
   final List<Future<TrajetDetail> Function()> reponses;
-  final List<Future<List<PassagerTrajet>> Function()> reponsesPassagers;
+  final List<Future<List<Passager>> Function()> reponsesPassagers;
   final idsDemandes = <int>[];
   int appelsPassagers = 0;
 
@@ -26,7 +27,7 @@ class FauxTrajetService implements TrajetService {
   }
 
   @override
-  Future<List<PassagerTrajet>> fetchPassagers(int id) =>
+  Future<List<Passager>> fetchPassagers(int id) =>
       reponsesPassagers[appelsPassagers++]();
 
   // les autres methodes du service ne servent pas ici
@@ -82,21 +83,31 @@ TrajetDetail trajetDemo({
 
 /// Sophie et Hugo, acceptés sur le trajet 1 du seeder.
 const sophieEtHugo = [
-  PassagerTrajet(
+  Passager(
     idReservation: 1,
+    idPassager: 3,
     prenom: 'Sophie',
     nom: 'GUERIN',
     nbPlaces: 1,
-    adresseRendezVous: 'Rond-point de la Négresse, 64200 Biarritz',
+    point: PointMontee(
+      ordre: 1,
+      adresse: 'Rond-point de la Négresse, 64200 Biarritz',
+    ),
   ),
-  PassagerTrajet(idReservation: 2, prenom: 'Hugo', nom: 'BERNARD', nbPlaces: 1),
+  Passager(
+    idReservation: 2,
+    idPassager: 4,
+    prenom: 'Hugo',
+    nom: 'BERNARD',
+    nbPlaces: 1,
+  ),
 ];
 
 void main() {
   Future<FauxTrajetService> afficher(
     WidgetTester tester,
     List<Future<TrajetDetail> Function()> reponses, {
-    List<Future<List<PassagerTrajet>> Function()> passagers = const [],
+    List<Future<List<Passager>> Function()> passagers = const [],
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
@@ -222,7 +233,6 @@ void main() {
     );
     expect(find.text('Hugo B.'), findsOneWidget);
     expect(find.text('1 place • monte au départ'), findsOneWidget);
-    expect(find.text('Contacter'), findsNWidgets(2));
     expect(find.text('Voir les passagers'), findsOneWidget);
     expect(find.text('Demandes de réservation'), findsOneWidget);
     expect(find.text('Modifier le trajet'), findsOneWidget);
@@ -235,7 +245,7 @@ void main() {
     await afficher(
       tester,
       [() async => trajetDemo(estConducteur: true, placesLibres: 3)],
-      passagers: [() async => const <PassagerTrajet>[]],
+      passagers: [() async => const <Passager>[]],
     );
 
     expect(
@@ -316,7 +326,7 @@ void main() {
         () async =>
             trajetDemo(estConducteur: true, statut: TrajetDetail.statutAnnule),
       ],
-      passagers: [() async => const <PassagerTrajet>[]],
+      passagers: [() async => const <Passager>[]],
     );
 
     expect(find.text('Ce trajet a été annulé.'), findsOneWidget);
@@ -435,41 +445,6 @@ void main() {
     expect(t.voiture.nom, 'Peugeot 208 (Blanche)');
     expect(t.placesReservees, 0);
     expect(t.estConducteur, isFalse);
-  });
-
-  test('lecture du JSON de la TS37', () {
-    final sophie = PassagerTrajet.fromJson({
-      'id_reservation': 1,
-      'id_passager': 3,
-      'prenom': 'Sophie',
-      'nom': 'GUERIN',
-      'photo_url': null,
-      'nb_places_reservees': 1,
-      'point_rendez_vous': {
-        'ordre_passage': 1,
-        'adresse_point': 'Rond-point de la Négresse, 64200 Biarritz',
-        'heure_passage': '2026-12-17T08:22:00+00:00',
-      },
-      'note': null,
-    });
-    final hugo = PassagerTrajet.fromJson({
-      'id_reservation': 2,
-      'id_passager': 4,
-      'prenom': 'Hugo',
-      'nom': 'BERNARD',
-      'photo_url': null,
-      'nb_places_reservees': 2,
-      'point_rendez_vous': null,
-      'note': null,
-    });
-
-    expect(sophie.nomCourt, 'Sophie G.');
-    expect(
-      sophie.adresseRendezVous,
-      'Rond-point de la Négresse, 64200 Biarritz',
-    );
-    expect(hugo.nbPlaces, 2);
-    expect(hugo.adresseRendezVous, isNull);
   });
 
   test('distance, durée et date comme sur les maquettes', () {

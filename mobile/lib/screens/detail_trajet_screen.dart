@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../models/mon_trajet.dart';
+import '../models/passager.dart';
 import '../models/trajet_detail.dart';
 import '../router/app_router.dart';
 import '../theme/app_colors.dart';
@@ -219,8 +221,11 @@ class _SectionPassagers extends StatelessWidget {
               ),
             ),
             TextButton(
-              onPressed: () =>
-                  context.push(AppRoutes.passagersDe(trajet.idTrajet)),
+              // ecran Passagers de la TS38, avec le trajet pour son en-tete
+              onPressed: () => context.push(
+                AppRoutes.passagersDe(trajet.idTrajet),
+                extra: _pourEnTete(trajet),
+              ),
               child: const Text('Voir les passagers'),
             ),
           ],
@@ -231,21 +236,35 @@ class _SectionPassagers extends StatelessWidget {
   }
 }
 
+/// Trajet résumé attendu par l'en-tête de l'écran Passagers (TS38).
+MonTrajet _pourEnTete(TrajetDetail trajet) => MonTrajet(
+  idTrajet: trajet.idTrajet,
+  dateHeureDepart: trajet.dateHeureDepart,
+  villeDepart: trajet.depart.ville,
+  villeArrivee: trajet.arrivee.ville,
+  placesLibres: trajet.placesLibres,
+  statut: trajet.statut,
+  campusDepart: trajet.depart.campus,
+  campusArrivee: trajet.arrivee.campus,
+);
+
 /// Un passager confirmé : photo, nom, places, point de rendez-vous.
+/// Pas de bouton « Contacter » tant que la messagerie n'existe pas, comme
+/// sur l'écran Passagers (TS38).
 class _LignePassager extends StatelessWidget {
   const _LignePassager({required this.passager});
 
-  final PassagerTrajet passager;
+  final Passager passager;
 
   @override
   Widget build(BuildContext context) {
     final photo = passager.photoUrl;
-    final places = passager.nbPlaces > 1
-        ? '${passager.nbPlaces} places'
-        : '1 place';
-    final rdv = passager.adresseRendezVous == null
-        ? 'monte au départ'
-        : 'RDV ${passager.adresseRendezVous}';
+    final point = passager.point;
+    final rdv = point == null ? 'monte au départ' : 'RDV ${point.adresse}';
+    // « Sophie G. » comme sur la maquette
+    final nom = passager.nom.isEmpty
+        ? passager.prenom
+        : '${passager.prenom} ${passager.nom[0].toUpperCase()}.';
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -256,7 +275,7 @@ class _LignePassager extends StatelessWidget {
             backgroundColor: AppColors.primaryLight,
             foregroundImage: photo == null ? null : NetworkImage(photo),
             child: Text(
-              passager.initiale,
+              passager.initiales,
               style: const TextStyle(
                 color: AppColors.primary,
                 fontWeight: FontWeight.w600,
@@ -269,14 +288,14 @@ class _LignePassager extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  passager.nomCourt,
+                  nom,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
                   ),
                 ),
                 Text(
-                  '$places • $rdv',
+                  '${passager.placesAffichees} • $rdv',
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
@@ -284,20 +303,6 @@ class _LignePassager extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          OutlinedButton(
-            // la messagerie arrive dans une prochaine version
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Disponible dans une prochaine version.'),
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 40),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-            ),
-            child: const Text('Contacter'),
           ),
         ],
       ),

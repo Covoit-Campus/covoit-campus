@@ -1,4 +1,5 @@
 import '../models/mon_trajet.dart';
+import '../models/passager.dart';
 import '../models/trajet_detail.dart';
 import 'api_client.dart';
 
@@ -38,14 +39,15 @@ class TrajetService {
     return TrajetDetail.fromJson(body['data'] as Map<String, dynamic>);
   }
 
-  /// GET /v1/trajets/{id}/passagers (TS37) : passagers acceptés, pour le
-  /// conducteur seulement.
-  Future<List<PassagerTrajet>> fetchPassagers(int id) async {
-    final body =
-        await _client.get('/v1/trajets/$id/passagers') as Map<String, dynamic>;
+  /// GET /v1/trajets/{id}/passagers (TS37) : passagers acceptés, conducteur
+  /// seulement (403 sinon).
+  Future<List<Passager>> fetchPassagers(int idTrajet) async {
+    final body = await _client.get(
+      '/v1/trajets/$idTrajet/passagers',
+    ) as Map<String, dynamic>;
     return [
       for (final p in body['data'] as List<dynamic>)
-        PassagerTrajet.fromJson(p as Map<String, dynamic>),
+        Passager.fromJson(p as Map<String, dynamic>),
     ];
   }
 }

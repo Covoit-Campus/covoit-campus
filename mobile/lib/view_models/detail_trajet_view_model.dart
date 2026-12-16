@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/passager.dart';
 import '../models/trajet_detail.dart';
 import '../services/api_client.dart';
 import '../services/trajet_service.dart';
@@ -23,7 +24,7 @@ class DetailTrajetViewModel extends ChangeNotifier {
   String? _messageErreur;
   bool _introuvable = false;
 
-  List<PassagerTrajet>? _passagers;
+  List<Passager>? _passagers;
   bool _erreurPassagers = false;
 
   DetailTrajetEtat get etat => _etat;
@@ -34,7 +35,7 @@ class DetailTrajetViewModel extends ChangeNotifier {
   bool get introuvable => _introuvable;
 
   /// Passagers acceptés (conducteur seulement), null pendant le chargement.
-  List<PassagerTrajet>? get passagers => _passagers;
+  List<Passager>? get passagers => _passagers;
   bool get erreurPassagers => _erreurPassagers;
 
   Future<void> charger() async {
