@@ -6,11 +6,12 @@ import 'package:http/testing.dart';
 /// Faux backend qui répond aux routes utilisées par l'application.
 /// [role] : rôle du compte connecté.
 /// [requetes] reçoit chaque appel. Quand [sessionExpiree] renvoie vrai,
-/// l'API répond 401 à tout.
+/// l'API répond 401 à tout. [echange] remplace la réponse à l'échange du code.
 MockClient fauxBackend({
   String role = 'membre',
   List<http.Request>? requetes,
   bool Function()? sessionExpiree,
+  http.Response Function()? echange,
 }) {
   const utilisateur = {
     'nom': 'TEST',
@@ -41,6 +42,7 @@ MockClient fauxBackend({
       case '/api/v1/health':
         return http.Response('{"status":"ok"}', 200);
       case '/api/v1/auth/token':
+        if (echange != null) return echange();
         return http.Response(
           '{"token":"abc","type":"Bearer","expire_le":null,"role":"membre"}',
           200,
