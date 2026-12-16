@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\DevController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\ItineraireController;
 use App\Http\Controllers\Api\MesTrajetsController;
+use App\Http\Controllers\Api\PassagersTrajetController;
 use App\Http\Controllers\Api\ProfilController;
 use App\Http\Controllers\Api\TrajetController;
 use App\Http\Controllers\Api\VoitureController;
@@ -43,6 +44,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/voitures', [VoitureController::class, 'store']);
         Route::get('/voitures/{plaque}', [VoitureController::class, 'show']);
         Route::get('/trajets/{trajet}', [TrajetController::class, 'show'])->whereNumber('trajet');
+        // passagers acceptes d'un trajet, pour son conducteur seulement (TS37)
+        Route::get('/trajets/{trajet}/passagers', PassagersTrajetController::class)->whereNumber('trajet');
         // apercu d'itineraire sans enregistrement (TS22)
         Route::post('/itineraires', ItineraireController::class);
     });
