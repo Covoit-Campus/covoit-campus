@@ -26,6 +26,10 @@
     {
       "key": "code",
       "value": "coller ici le code du deep link"
+    },
+    {
+      "key": "id_trajet",
+      "value": "1"
     }
   ],
   "item": [
@@ -424,6 +428,34 @@
               ]
             },
             "description": "Fiche d'une voiture par sa plaque. peut_modifier vaut true seulement pour le proprietaire. 401 sans jeton, 404 si la plaque est inconnue. Remplacer AB-123-CD par une plaque presente en base (phpMyAdmin, table voiture)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trajets",
+      "item": [
+        {
+          "name": "Détail d'un trajet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/trajets/{{id_trajet}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets",
+                "{{id_trajet}}"
+              ]
+            },
+            "description": "Détail d'un trajet pour un membre connecté. est_conducteur dit si l'appli affiche Modifier / Annuler / Voir les passagers. La plaque n'est donnée qu'au conducteur et aux passagers acceptés. 404 si le trajet n'existe pas."
           }
         }
       ]
