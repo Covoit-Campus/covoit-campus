@@ -43,6 +43,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/me/trajets', [MesTrajetsController::class, 'index']);
         Route::post('/voitures', [VoitureController::class, 'store']);
         Route::get('/voitures/{plaque}', [VoitureController::class, 'show']);
+        Route::post('/trajets', [TrajetController::class, 'store']);
         Route::get('/trajets/{trajet}', [TrajetController::class, 'show'])->whereNumber('trajet');
         // passagers acceptes d'un trajet, pour son conducteur seulement (TS37)
         Route::get('/trajets/{trajet}/passagers', PassagersTrajetController::class)->whereNumber('trajet');

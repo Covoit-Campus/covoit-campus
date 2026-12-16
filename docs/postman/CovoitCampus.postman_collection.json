@@ -675,6 +675,41 @@
           }
         },
         {
+          "name": "Publier un trajet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adresse_depart\": \"12 rue Thiers, 64100 Bayonne\",\n  \"ville_depart\": \"Bayonne\",\n  \"latitude_depart\": 43.492556,\n  \"longitude_depart\": -1.4747,\n  \"adresse_arrivee\": \"Campus de Montaury, 64600 Anglet\",\n  \"ville_arrivee\": \"Anglet\",\n  \"latitude_arrivee\": 43.479521,\n  \"longitude_arrivee\": -1.509437,\n  \"id_campus_arrivee\": 2,\n  \"date_heure_depart\": \"2026-12-22 07:45:00\",\n  \"plaque_immatriculation\": \"AB-123-CD\",\n  \"nb_places_passagers_proposees\": 3,\n  \"points_rendez_vous\": [\n    {\n      \"adresse_point\": \"Gare de Bayonne\",\n      \"latitude_point\": 43.4964,\n      \"longitude_point\": -1.4704\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/trajets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets"
+              ]
+            },
+            "description": "Publie un trajet du membre connecte avec un de ses vehicules (remplacer AB-123-CD et la date par une date a venir). Distance, duree, heure d'arrivee et heures de passage aux points de rendez-vous sont calculees par OSRM. 201 avec le trajet (meme format que le detail), 401 sans jeton, 409 creneau deja pris ou 4 trajets deja publies ce jour-la, 422 champ invalide, date passee, vehicule d'un autre membre, trop de places ou aucune route, 503 si le calcul d'itineraire est indisponible."
+          }
+        },
+        {
           "name": "Détail d'un trajet",
           "request": {
             "method": "GET",
