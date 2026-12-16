@@ -150,6 +150,13 @@ void main() {
   }
 
   Future<void> toucher(WidgetTester tester, String texte) async {
+    // remonte en haut de la liste : un bloc sorti de l'ecran (ex. la carte)
+    // n'est plus construit et ne serait pas trouve
+    final liste = find.byType(Scrollable);
+    if (liste.evaluate().isNotEmpty) {
+      tester.state<ScrollableState>(liste.first).position.jumpTo(0);
+      await tester.pumpAndSettle();
+    }
     await tester.ensureVisible(find.text(texte));
     // laisse la liste defiler avant de toucher, sinon le tap part sous la
     // barre du bas
