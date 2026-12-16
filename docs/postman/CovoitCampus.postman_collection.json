@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Covoit'Campus API",
-    "description": "Routes de l'API Covoit'Campus (v1). Lancer d'abord docker compose up -d.\nLe jeton est garde tout seul dans la variable {{token}} apres dev/login ou auth/token.",
+    "description": "Routes de l'API Covoit'Campus (v1). Lancer d'abord docker compose up -d.\nImporter aussi l'environnement CovoitCampus.local.postman_environment.json et le choisir en haut a droite : le code et le jeton y sont ranges.\nLe jeton est garde tout seul dans la variable {{token}} apres dev/login ou auth/token.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -20,12 +20,8 @@
       "value": "http://localhost:8000/api/v1"
     },
     {
-      "key": "token",
-      "value": ""
-    },
-    {
-      "key": "code",
-      "value": "coller ici le code du deep link"
+      "key": "web_url",
+      "value": "http://localhost:8000"
     },
     {
       "key": "id_trajet",
@@ -122,14 +118,99 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test('200 : jeton de test recu', () => pm.response.to.have.status(200));",
                   "// on garde le jeton pour les autres requetes",
                   "if (pm.response.code === 200) {",
-                  "    pm.collectionVariables.set('token', pm.response.json().token);",
+                  "    pm.environment.set('token', pm.response.json().token);",
                   "}"
                 ]
               }
             }
           ]
+        },
+        {
+          "name": "Page de connexion Keycloak",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('302 : redirection vers Keycloak', () => {",
+                  "    pm.response.to.have.status(302);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/protocol/openid-connect/auth');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{web_url}}/auth/keycloak",
+              "host": [
+                "{{web_url}}"
+              ],
+              "path": [
+                "auth",
+                "keycloak"
+              ]
+            },
+            "description": "Redirige vers la page de connexion de Keycloak (la redirection n'est pas suivie ici). Pour obtenir un code, ouvrir cette adresse dans un navigateur.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Echanger un code invalide (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 : code invalide, expire ou deja utilise', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "token"
+              ]
+            },
+            "description": "Meme reponse pour un code inconnu, expire ou deja utilise.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"code-invalide\",\n  \"appareil\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         },
         {
           "name": "Echanger le code contre un jeton",
@@ -171,14 +252,59 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// on garde le jeton pour les autres requetes",
+                  "// sans code dans l'environnement, l'api repond 422 : il n'y a rien a tester",
+                  "const echange = pm.environment.get('code') ? pm.test : pm.test.skip;",
+                  "",
+                  "echange('200 : jeton recu', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json()).to.include.keys('token', 'type', 'expire_le', 'role');",
+                  "});",
+                  "",
+                  "// on garde le jeton pour les autres requetes, et le code ne peut plus servir",
                   "if (pm.response.code === 200) {",
-                  "    pm.collectionVariables.set('token', pm.response.json().token);",
+                  "    pm.environment.set('token', pm.response.json().token);",
+                  "    pm.environment.set('code', '');",
                   "}"
                 ]
               }
             }
           ]
+        },
+        {
+          "name": "Vérifier le jeton (GET /me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 : profil du membre connecte', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().data).to.have.property('email_universitaire');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Le jeton recu ouvre les routes des membres connectes."
+          }
         },
         {
           "name": "Se déconnecter",
@@ -188,9 +314,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test('200 : deconnecte', () => pm.response.to.have.status(200));",
                   "// le jeton ne marche plus, on le vide",
                   "if (pm.response.code === 200) {",
-                  "    pm.collectionVariables.set('token', '');",
+                  "    pm.environment.set('token', '');",
                   "}"
                 ]
               }
@@ -217,7 +344,8 @@
             "description": "Supprime le jeton de cet appareil. Ferme aussi la session Keycloak de cette connexion."
           }
         }
-      ]
+      ],
+      "description": "Connexion complete, requetes a lancer dans l'ordre.\n1. Ouvrir http://localhost:8000/auth/keycloak dans un navigateur et se connecter.\n2. Copier le code de l'adresse covoitcampus://auth?code=... dans la variable code de l'environnement (valable 60 s).\n3. Lancer l'echange du code, GET /me, puis la deconnexion.\nSans code, l'echange n'est pas teste et le jeton de dev/login sert pour la suite.\nLes routes de connexion sont limitees a 10 appels par minute : attendre une minute en cas de 429."
     },
     {
       "name": "Profil",

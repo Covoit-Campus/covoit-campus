@@ -40,6 +40,7 @@ La réponse contient un jeton à mettre dans l'en-tête `Authorization: Bearer <
 
 Doc de l'API (générée par Scramble, en local) : http://localhost:8000/docs/api
 Collection Postman : `docs/postman/CovoitCampus.postman_collection.json` (dans Postman : Import).
+Importer aussi l'environnement `docs/postman/CovoitCampus.local.postman_environment.json` et le choisir en haut à droite : le code et le jeton y sont rangés.
 
 Mobile (dans mobile/) :
 ```powershell
