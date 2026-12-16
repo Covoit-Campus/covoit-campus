@@ -12,6 +12,7 @@ import '../screens/connexion/connexion_screen.dart';
 import '../screens/detail_trajet_screen.dart';
 import '../screens/devenir_conducteur_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/itineraire_trajet_screen.dart';
 import '../screens/mes_trajets_screen.dart';
 import '../screens/passagers_screen.dart';
 import '../screens/modifier_profil_screen.dart';
@@ -29,6 +30,7 @@ import '../services/vehicule_service.dart';
 import '../view_models/ajouter_vehicule_view_model.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/detail_trajet_view_model.dart';
+import '../view_models/itineraire_trajet_view_model.dart';
 import '../view_models/mes_trajets_view_model.dart';
 import '../view_models/passagers_view_model.dart';
 import '../view_models/modifier_profil_view_model.dart';
@@ -292,7 +294,17 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
           child: const DetailTrajetScreen(),
         ),
         routes: [
-          aVenir(AppRoutes.itineraire, 'Itinéraire', 'TS36'),
+          // itineraire sur la carte (TS36), charge a l'ouverture
+          GoRoute(
+            path: AppRoutes.itineraire,
+            builder: (context, state) => ChangeNotifierProvider(
+              create: (context) => ItineraireTrajetViewModel(
+                TrajetService(context.read<ApiClient>()),
+                int.tryParse(state.pathParameters['id']!) ?? 0,
+              )..charger(),
+              child: const ItineraireTrajetScreen(),
+            ),
+          ),
           aVenir(AppRoutes.modifierTrajet, 'Modifier le trajet', 'TS28'),
           aVenir(AppRoutes.annulerTrajet, 'Annuler le trajet', 'TS30'),
           aVenir(AppRoutes.reserver, 'Réserver ce trajet', 'Sprint 3'),
