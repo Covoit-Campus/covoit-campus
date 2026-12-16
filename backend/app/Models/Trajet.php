@@ -8,9 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /**
  * Trajet publie par un conducteur (table trajet).
+ *
+ * @property Carbon $date_heure_depart
+ * @property Carbon $date_heure_arrivee
  */
 class Trajet extends Model
 {

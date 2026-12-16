@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\DevController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\MesTrajetsController;
 use App\Http\Controllers\Api\ProfilController;
+use App\Http\Controllers\Api\TrajetController;
 use App\Http\Controllers\Api\VoitureController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,9 @@ Route::prefix('v1')->group(function () {
 
     // liste des campus, publique car la recherche marche aussi sans connexion
     Route::get('/campus', [CampusController::class, 'index']);
+
+    // recherche de trajets, publique : sans jeton les infos du conducteur sont masquees (TS31)
+    Route::get('/trajets', [TrajetController::class, 'index']);
 
     // routes de connexion, limitees a 10 appels par minute (429 au dela)
     Route::middleware('throttle:authentification')->group(function () {
@@ -37,5 +41,6 @@ Route::prefix('v1')->group(function () {
         Route::get('/me/trajets', [MesTrajetsController::class, 'index']);
         Route::post('/voitures', [VoitureController::class, 'store']);
         Route::get('/voitures/{plaque}', [VoitureController::class, 'show']);
+        Route::get('/trajets/{trajet}', [TrajetController::class, 'show'])->whereNumber('trajet');
     });
 });

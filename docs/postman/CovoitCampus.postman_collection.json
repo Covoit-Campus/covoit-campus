@@ -26,6 +26,10 @@
     {
       "key": "code",
       "value": "coller ici le code du deep link"
+    },
+    {
+      "key": "id_trajet",
+      "value": "1"
     }
   ],
   "item": [
@@ -431,6 +435,140 @@
     {
       "name": "Trajets",
       "item": [
+        {
+          "name": "Rechercher des trajets (sans connexion)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/trajets?ville_depart=Bidart&ville_arrivee=Anglet&date=2026-12-20&heure=08:00&places=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets"
+              ],
+              "query": [
+                {
+                  "key": "ville_depart",
+                  "value": "Bidart",
+                  "description": "Ville de depart (ou id_campus_depart)"
+                },
+                {
+                  "key": "ville_arrivee",
+                  "value": "Anglet",
+                  "description": "Ville d'arrivee (ou id_campus_arrivee)"
+                },
+                {
+                  "key": "date",
+                  "value": "2026-12-20",
+                  "description": "Obligatoire, AAAA-MM-JJ, jamais passee"
+                },
+                {
+                  "key": "heure",
+                  "value": "08:00",
+                  "description": "Facultatif : heure de depart minimale"
+                },
+                {
+                  "key": "places",
+                  "value": "1",
+                  "description": "Facultatif : places libres minimum (1 par defaut)"
+                }
+              ]
+            },
+            "description": "Recherche publique (TS31) : lieux, date, heure et places libres seulement. Trajets publies, a venir, avec assez de places, tries par heure, 20 par page (parametre page). 422 si un critere manque ou si la date est passee."
+          }
+        },
+        {
+          "name": "Rechercher des trajets (connecté)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/trajets?ville_depart=Bidart&ville_arrivee=Anglet&date=2026-12-20&heure=08:00&places=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets"
+              ],
+              "query": [
+                {
+                  "key": "ville_depart",
+                  "value": "Bidart",
+                  "description": "Ville de depart (ou id_campus_depart)"
+                },
+                {
+                  "key": "ville_arrivee",
+                  "value": "Anglet",
+                  "description": "Ville d'arrivee (ou id_campus_arrivee)"
+                },
+                {
+                  "key": "date",
+                  "value": "2026-12-20",
+                  "description": "Obligatoire, AAAA-MM-JJ, jamais passee"
+                },
+                {
+                  "key": "heure",
+                  "value": "08:00",
+                  "description": "Facultatif : heure de depart minimale"
+                },
+                {
+                  "key": "places",
+                  "value": "1",
+                  "description": "Facultatif : places libres minimum (1 par defaut)"
+                }
+              ]
+            },
+            "description": "Meme recherche avec un jeton : en plus id_trajet et le conducteur (identifiant, prenom, adresse de la photo)."
+          }
+        },
+        {
+          "name": "Détail d'un trajet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/trajets/{{id_trajet}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets",
+                "{{id_trajet}}"
+              ]
+            },
+            "description": "Détail d'un trajet pour un membre connecté. est_conducteur dit si l'appli affiche Modifier / Annuler / Voir les passagers. La plaque n'est donnée qu'au conducteur et aux passagers acceptés. 404 si le trajet n'existe pas."
+          }
+        },
         {
           "name": "Mes trajets",
           "request": {
