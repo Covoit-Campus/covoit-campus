@@ -41,6 +41,8 @@ dependencies:
   shared_preferences: ^2.5.6
   flutter_web_auth_2: ^6.1.0
   image_picker: ^1.2.4
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:
