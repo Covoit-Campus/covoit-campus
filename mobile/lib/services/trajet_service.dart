@@ -1,4 +1,5 @@
 import '../models/mon_trajet.dart';
+import '../models/passager.dart';
 import 'api_client.dart';
 
 /// Une page de la liste « Mes trajets ».
@@ -29,5 +30,17 @@ class TrajetService {
       ],
       derniere: (meta['current_page'] as int) >= (meta['last_page'] as int),
     );
+  }
+
+  /// GET /v1/trajets/{id}/passagers (TS37) : passagers acceptés, conducteur
+  /// seulement (403 sinon).
+  Future<List<Passager>> fetchPassagers(int idTrajet) async {
+    final body = await _client.get(
+      '/v1/trajets/$idTrajet/passagers',
+    ) as Map<String, dynamic>;
+    return [
+      for (final p in body['data'] as List<dynamic>)
+        Passager.fromJson(p as Map<String, dynamic>),
+    ];
   }
 }
