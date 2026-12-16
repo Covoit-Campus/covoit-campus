@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PublierTrajetRequest;
 use App\Http\Requests\RechercherTrajetsRequest;
 use App\Http\Resources\TrajetRechercheResource;
 use App\Http\Resources\TrajetResource;
 use App\Models\Reservation;
 use App\Models\Trajet;
 use App\Models\Utilisateur;
+use App\Services\PublicationTrajet;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
@@ -118,5 +121,38 @@ class TrajetController extends Controller
                 ->exists();
 
         return $ressource;
+    }
+
+    /**
+     * Publier un trajet.
+     *
+     * Le conducteur connecte publie un trajet avec un de ses vehicules (scenario 3.5.8, US08).
+     * La distance, la duree, l'heure d'arrivee et l'heure de passage a chaque point de rendez-vous
+     * sont calculees par OSRM (TS22). Le conducteur envoye par l'appli est ignore.
+     *
+     * @return JsonResponse 201 avec le trajet publie, 401 sans jeton valide, 403 compte suspendu,
+     *                      409 creneau deja pris ou 4 trajets deja publies ce jour-la (A5),
+     *                      422 champ invalide, date passee ou aucune route (A1, A2),
+     *                      503 calcul d'itineraire indisponible (E1)
+     */
+    public function store(PublierTrajetRequest $request, PublicationTrajet $publication): JsonResponse
+    {
+        /** @var Utilisateur $conducteur */
+        $conducteur = $request->user();
+
+        $trajet = $publication->publier($conducteur, $request->validated());
+
+        // meme reponse que le detail (TS33) : le conducteur voit sa plaque
+        $trajet->load([
+            'conducteur:id_utilisateur,prenom,nom,photo_url',
+            'voiture',
+            'pointsRendezVous',
+            'campusDepart:id_campus,nom_campus',
+            'campusArrivee:id_campus,nom_campus',
+        ]);
+        $ressource = new TrajetResource($trajet);
+        $ressource->plaqueVisible = true;
+
+        return $ressource->response()->setStatusCode(201);
     }
 }
