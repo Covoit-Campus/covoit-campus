@@ -12,8 +12,28 @@ import '../view_models/mes_trajets_view_model.dart';
 ///
 /// L'onglet « Conducteur » liste les trajets publiés par le membre.
 /// L'onglet « Passager » (ses réservations) arrive avec sa propre US.
-class MesTrajetsScreen extends StatelessWidget {
-  const MesTrajetsScreen({super.key});
+class MesTrajetsScreen extends StatefulWidget {
+  const MesTrajetsScreen({super.key, this.vientDePublier = false});
+
+  /// Vrai juste après la publication d'un trajet (TS24, maquette 32).
+  final bool vientDePublier;
+
+  @override
+  State<MesTrajetsScreen> createState() => _MesTrajetsScreenState();
+}
+
+class _MesTrajetsScreenState extends State<MesTrajetsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.vientDePublier) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          AppSnackBar.succes(context, 'Votre trajet a bien été publié.');
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
