@@ -34,11 +34,6 @@ class MesTrajetsScreen extends StatelessWidget {
             ],
           ),
         ),
-        floatingActionButton: FloatingActionButton(
-          tooltip: 'Publier un trajet',
-          onPressed: () => context.go(AppRoutes.publier),
-          child: const Icon(Icons.add),
-        ),
         body: const TabBarView(
           children: [
             _ListeConducteur(),
