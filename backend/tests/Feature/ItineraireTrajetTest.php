@@ -162,15 +162,24 @@ class ItineraireTrajetTest extends TestCase
 
     public function test_apres_une_panne_osrm_est_redemande(): void
     {
-        Http::fakeSequence()
-            ->pushFailedConnection()
-            ->push($this->reponseOsrm());
+        // 1er appel : osrm en panne, 2e appel : osrm repond
+        $appels = 0;
+        Http::fake(function () use (&$appels) {
+            $appels++;
+            if ($appels === 1) {
+                throw new ConnectionException('Connection timed out');
+            }
+
+            return Http::response($this->reponseOsrm());
+        });
         $trajet = $this->trajetAvecUnPoint();
         Sanctum::actingAs(Utilisateur::factory()->create());
 
         // la panne n'est pas gardee en cache
         $this->getJson("/api/v1/trajets/{$trajet->id_trajet}/itineraire")->assertJsonPath('data.trace', null);
         $this->getJson("/api/v1/trajets/{$trajet->id_trajet}/itineraire")->assertJsonCount(3, 'data.trace');
+
+        $this->assertSame(2, $appels);
     }
 
     public function test_aucune_route_l_itineraire_arrive_sans_trace(): void
