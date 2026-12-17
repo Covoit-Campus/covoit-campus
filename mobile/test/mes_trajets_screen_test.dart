@@ -150,6 +150,31 @@ void main() {
     expect(find.text('detail 7'), findsOneWidget);
   });
 
+  testWidgets('la liste est rechargée après une modification, pas sinon', (
+    tester,
+  ) async {
+    PageMesTrajets page(String depart) =>
+        PageMesTrajets(trajets: [trajet(1, depart: depart)], derniere: true);
+    final service = await afficher(tester, [
+      () async => page('Bidart'),
+      () async => page('Bayonne'),
+    ]);
+
+    await tester.tap(find.text('Bidart'));
+    await tester.pumpAndSettle();
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(service.pagesDemandees, [1]);
+
+    await tester.tap(find.text('Bidart'));
+    await tester.pumpAndSettle();
+    // le detail renvoie true quand le trajet a ete modifie (TS28)
+    router.pop(true);
+    await tester.pumpAndSettle();
+    expect(service.pagesDemandees, [1, 1]);
+    expect(find.text('Bayonne'), findsOneWidget);
+  });
+
   testWidgets('liste vide : message et bouton Publier un trajet (A1)', (
     tester,
   ) async {

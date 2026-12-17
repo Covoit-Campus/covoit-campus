@@ -116,9 +116,12 @@ class PointRendezVous {
     required this.ordre,
     required this.adresse,
     required this.position,
+    this.id,
     this.heurePassage,
   });
 
+  /// Numéro du point, à renvoyer pour le garder en modifiant le trajet (TS28).
+  final int? id;
   final int ordre;
   final String adresse;
   final LatLng position;
@@ -128,6 +131,7 @@ class PointRendezVous {
 
   factory PointRendezVous.fromJson(Map<String, dynamic> json) =>
       PointRendezVous(
+        id: json['id_point_rdv'] as int?,
         ordre: json['ordre_passage'] as int,
         adresse: json['adresse'] as String,
         position: LatLng(
@@ -175,6 +179,7 @@ class VoitureTrajet {
     this.plaque,
     this.couleur,
     this.vignetteCritair,
+    this.nbPlaces,
   });
 
   final String marque;
@@ -182,6 +187,9 @@ class VoitureTrajet {
   final String? plaque;
   final String? couleur;
   final String? vignetteCritair;
+
+  /// Places de la voiture, conducteur compris.
+  final int? nbPlaces;
 
   /// « Peugeot 208 (Blanc) ».
   String get nom =>
@@ -193,5 +201,6 @@ class VoitureTrajet {
     plaque: json['plaque_immatriculation'] as String?,
     couleur: json['couleur'] as String?,
     vignetteCritair: json['vignette_critair']?.toString(),
+    nbPlaces: (json['nb_places'] as num?)?.toInt(),
   );
 }

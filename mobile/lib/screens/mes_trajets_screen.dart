@@ -113,10 +113,13 @@ class _ListeConducteur extends StatelessWidget {
               return CarteMonTrajet(
                 trajet: trajet,
                 // A2 : ouvre le detail du trajet (US15)
-                onTap: () => context.push(
-                  AppRoutes.trajetDe(trajet.idTrajet),
-                  extra: trajet,
-                ),
+                onTap: () async {
+                  final modifie = await context.push<Object?>(
+                    AppRoutes.trajetDe(trajet.idTrajet),
+                    extra: trajet,
+                  );
+                  if (modifie == true && context.mounted) await vm.charger();
+                },
               );
             },
           ),

@@ -39,6 +39,19 @@ class TrajetService {
     return TrajetDetail.fromJson(body['data'] as Map<String, dynamic>);
   }
 
+  /// PATCH /v1/trajets/{id} (TS27) : seuls les [champs] envoyés changent.
+  /// Renvoie le trajet mis à jour.
+  ///
+  /// Lève une [ValidationException] (422) si un champ est refusé, ou une
+  /// [ApiException] 409 si le trajet est annulé ou parti, ou le créneau pris.
+  Future<TrajetDetail> modifier(int id, Map<String, Object?> champs) async {
+    final body = await _client.patch(
+      '/v1/trajets/$id',
+      body: champs,
+    ) as Map<String, dynamic>;
+    return TrajetDetail.fromJson(body['data'] as Map<String, dynamic>);
+  }
+
   /// GET /v1/trajets/{id}/passagers (TS37) : passagers acceptés, conducteur
   /// seulement (403 sinon).
   Future<List<Passager>> fetchPassagers(int idTrajet) async {
