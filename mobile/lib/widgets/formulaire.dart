@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_messages.dart';
+import '../theme/app_theme.dart';
 
 /// Libellé en majuscules au-dessus d'un champ (comme la maquette).
 class LibelleChamp extends StatelessWidget {
@@ -24,6 +25,58 @@ class LibelleChamp extends StatelessWidget {
           letterSpacing: 0.5,
         ),
       ),
+    );
+  }
+}
+
+/// Champ qui ouvre un choix au lieu du clavier (date, heure...).
+class ChampSelection extends StatelessWidget {
+  const ChampSelection({
+    super.key,
+    required this.libelle,
+    required this.valeur,
+    required this.icone,
+    required this.onTap,
+    this.aide,
+    this.erreur,
+  });
+
+  final String libelle;
+  final String valeur;
+  final IconData icone;
+
+  /// Null : champ désactivé, pendant l'envoi du formulaire.
+  final VoidCallback? onTap;
+
+  /// Texte sous le champ, ex. « Modifié (auparavant 08:30) ».
+  final String? aide;
+  final String? erreur;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(child: LibelleChamp(libelle)),
+        Semantics(
+          label: libelle,
+          button: true,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+            child: InputDecorator(
+              decoration: InputDecoration(
+                enabled: onTap != null,
+                suffixIcon: Icon(icone, size: 20),
+                helperText: aide,
+                errorText: erreur,
+                errorMaxLines: 2,
+              ),
+              child: Text(valeur, style: const TextStyle(fontSize: 16)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
