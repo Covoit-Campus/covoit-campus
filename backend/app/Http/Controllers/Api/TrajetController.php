@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ModifierTrajetRequest;
 use App\Http\Requests\PublierTrajetRequest;
 use App\Http\Requests\RechercherTrajetsRequest;
 use App\Http\Resources\TrajetRechercheResource;
@@ -10,6 +11,7 @@ use App\Http\Resources\TrajetResource;
 use App\Models\Reservation;
 use App\Models\Trajet;
 use App\Models\Utilisateur;
+use App\Services\ModificationTrajet;
 use App\Services\PublicationTrajet;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -142,7 +144,35 @@ class TrajetController extends Controller
 
         $trajet = $publication->publier($conducteur, $request->validated());
 
-        // meme reponse que le detail (TS33) : le conducteur voit sa plaque
+        return $this->detailPourConducteur($trajet)->response()->setStatusCode(201);
+    }
+
+    /**
+     * Modifier un trajet.
+     *
+     * Reserve au conducteur du trajet (scenario 3.5.10, US10). Seuls les champs envoyes changent ; un lieu
+     * s'envoie en entier (adresse, ville, latitude, longitude, et id_campus si c'en est un).
+     * Si un lieu ou un point de rendez-vous change, la distance, la duree et les heures sont recalculees par OSRM.
+     *
+     * points_rendez_vous remplace toute la liste : renvoyer id_point_rdv pour garder un point existant
+     * (et les passagers qui y montent), l'omettre pour en ajouter un. Liste vide : plus aucun point.
+     *
+     * @param  Trajet  $trajet  identifiant du trajet
+     * @return TrajetResource 200 avec le trajet mis a jour, 401 sans jeton valide, 403 si le membre n'est pas
+     *                        le conducteur, 404 trajet inconnu, 409 trajet annule, termine ou deja parti (A4),
+     *                        creneau deja pris ou 4 trajets deja publies ce jour-la, 422 champ invalide (A2),
+     *                        moins de places que deja reservees (A3) ou aucune route, 503 calcul d'itineraire indisponible
+     */
+    public function update(ModifierTrajetRequest $request, Trajet $trajet, ModificationTrajet $modification): TrajetResource
+    {
+        return $this->detailPourConducteur($modification->modifier($trajet, $request->validated()));
+    }
+
+    /**
+     * Meme reponse que le detail (TS33) : le conducteur voit sa plaque.
+     */
+    private function detailPourConducteur(Trajet $trajet): TrajetResource
+    {
         $trajet->load([
             'conducteur:id_utilisateur,prenom,nom,photo_url',
             'voiture',
@@ -153,6 +183,6 @@ class TrajetController extends Controller
         $ressource = new TrajetResource($trajet);
         $ressource->plaqueVisible = true;
 
-        return $ressource->response()->setStatusCode(201);
+        return $ressource;
     }
 }
