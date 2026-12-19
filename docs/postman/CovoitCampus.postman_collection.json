@@ -762,6 +762,65 @@
           }
         },
         {
+          "name": "Rechercher vers un campus (heure d'arrivée)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/trajets?ville_depart=Bidart&id_campus_arrivee=2&date=2026-12-20&heure_arrivee=08:00&places=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets"
+              ],
+              "query": [
+                {
+                  "key": "ville_depart",
+                  "value": "Bidart",
+                  "description": "Ville de depart (ou id_campus_depart)"
+                },
+                {
+                  "key": "id_campus_arrivee",
+                  "value": "2",
+                  "description": "Campus Montaury"
+                },
+                {
+                  "key": "date",
+                  "value": "2026-12-20",
+                  "description": "Obligatoire, AAAA-MM-JJ, jamais passee"
+                },
+                {
+                  "key": "heure_arrivee",
+                  "value": "08:00",
+                  "description": "Debut du cours, HH:MM"
+                },
+                {
+                  "key": "places",
+                  "value": "1",
+                  "description": "Facultatif : places libres minimum (1 par defaut)"
+                }
+              ]
+            },
+            "description": "Vers un campus : trajets qui arrivent dans l'heure avant le cours (ici 8h), le plus proche d'abord. heure et heure_arrivee ensemble donnent une 422."
+          }
+        },
+        {
           "name": "Publier un trajet",
           "request": {
             "method": "POST",
