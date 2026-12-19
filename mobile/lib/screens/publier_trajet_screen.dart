@@ -861,9 +861,7 @@ class _DepartConseille extends StatelessWidget {
                 ),
                 Expanded(
                   child: TextButton(
-                    onPressed: vm.peutPartirPlusTard
-                        ? vm.partirPlusTard
-                        : null,
+                    onPressed: vm.peutPartirPlusTard ? vm.partirPlusTard : null,
                     child: const Text('5 min plus tard'),
                   ),
                 ),

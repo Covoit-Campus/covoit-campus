@@ -254,10 +254,7 @@ void main() {
       );
       expect(plus.onPressed, isNull);
       // seule la duree du trajet a ete demandee, rien n'est publie
-      expect(
-        requetes.where((r) => r.url.path == '/api/v1/trajets'),
-        isEmpty,
-      );
+      expect(requetes.where((r) => r.url.path == '/api/v1/trajets'), isEmpty);
     });
 
     testWidgets('la flèche revient à l’étape précédente', (tester) async {
