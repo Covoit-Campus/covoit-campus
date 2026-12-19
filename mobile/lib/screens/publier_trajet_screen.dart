@@ -851,15 +851,21 @@ class _DepartConseille extends StatelessWidget {
       texte: texte,
       bas: ajustable
           ? Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+              // les boutons du theme prennent toute la largeur : on partage
               children: [
-                TextButton(
-                  onPressed: vm.peutPartirPlusTot ? vm.partirPlusTot : null,
-                  child: const Text('Partir 5 min plus tôt'),
+                Expanded(
+                  child: TextButton(
+                    onPressed: vm.peutPartirPlusTot ? vm.partirPlusTot : null,
+                    child: const Text('5 min plus tôt'),
+                  ),
                 ),
-                TextButton(
-                  onPressed: vm.peutPartirPlusTard ? vm.partirPlusTard : null,
-                  child: const Text('5 min plus tard'),
+                Expanded(
+                  child: TextButton(
+                    onPressed: vm.peutPartirPlusTard
+                        ? vm.partirPlusTard
+                        : null,
+                    child: const Text('5 min plus tard'),
+                  ),
                 ),
               ],
             )

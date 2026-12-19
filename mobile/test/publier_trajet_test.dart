@@ -253,7 +253,11 @@ void main() {
         find.widgetWithIcon(IconButton, Icons.add),
       );
       expect(plus.onPressed, isNull);
-      expect(requetes.where((r) => r.method == 'POST'), isEmpty);
+      // seule la duree du trajet a ete demandee, rien n'est publie
+      expect(
+        requetes.where((r) => r.url.path == '/api/v1/trajets'),
+        isEmpty,
+      );
     });
 
     testWidgets('la flèche revient à l’étape précédente', (tester) async {
@@ -384,7 +388,7 @@ void main() {
       );
 
       // le conducteur connait ses bouchons : il decale le depart
-      await toucher(tester, find.text('Partir 5 min plus tôt'));
+      await toucher(tester, find.text('5 min plus tôt'));
       expect(find.textContaining('Départ conseillé à 13:23'), findsOneWidget);
       await toucher(tester, find.text('5 min plus tard'));
       await toucher(tester, find.text('5 min plus tard'));
