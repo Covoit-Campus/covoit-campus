@@ -258,7 +258,31 @@ class PublierTrajetViewModel extends ChangeNotifier {
     return choisie.subtract(Duration(minutes: duree + marge - _ajustement));
   }
 
-  /// Depuis un campus : arrivée estimée, bouchons compris.
+  /// Vers un campus : départ conseillé par l'appli, sans le décalage choisi
+  /// par le conducteur (il ne bouge pas avec les boutons).
+  DateTime? get departConseille {
+    final depart = dateHeureDepart;
+    if (depart == null || modeHeure != ModeHeure.arriveeCampus) return null;
+    return depart.subtract(Duration(minutes: _ajustement));
+  }
+
+  /// Vers un campus : arrivée sans bouchons avec le départ choisi.
+  DateTime? get arriveeSansBouchons {
+    final depart = dateHeureDepart;
+    final duree = _dureeMinutes;
+    if (depart == null || duree == null) return null;
+    return depart.add(Duration(minutes: duree));
+  }
+
+  /// Minutes entre une arrivée et le début du cours (négatif : en retard).
+  int? minutesAvantCours(DateTime? arrivee) {
+    final cours = heureChoisie;
+    if (cours == null || arrivee == null) return null;
+    return cours.difference(arrivee).inMinutes;
+  }
+
+  /// Depuis un campus : arrivée estimée, bouchons compris. Vers un campus :
+  /// arrivée au plus tard avec le départ choisi.
   DateTime? get arriveeEstimee {
     final depart = dateHeureDepart;
     final duree = _dureeMinutes;

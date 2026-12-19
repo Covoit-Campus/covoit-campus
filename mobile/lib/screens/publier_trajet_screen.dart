@@ -829,6 +829,7 @@ class _DepartConseille extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final depart = vm.dateHeureDepart;
+    final conseille = vm.departConseille;
     final duree = vm.dureeMinutes;
     final marge = vm.marge;
     final String texte;
@@ -836,10 +837,10 @@ class _DepartConseille extends StatelessWidget {
       texte =
           "Choisissez l'heure de votre cours : l'appli calcule l'heure de "
           'départ.';
-    } else if (depart != null && duree != null && marge != null) {
+    } else if (conseille != null && duree != null && marge != null) {
       texte =
-          'Départ conseillé à ${heureMinute(depart)} : $duree min de trajet '
-          'et $marge min de marge${_pointe(vm)}.';
+          'Départ conseillé à ${heureMinute(conseille)} : $duree min de '
+          'trajet et $marge min de marge${_pointe(vm)}.';
     } else if (vm.dureeEnCours) {
       texte = 'Calcul de la durée du trajet…';
     } else {
@@ -849,6 +850,7 @@ class _DepartConseille extends StatelessWidget {
 
     return _Encadre(
       texte: texte,
+      detail: ajustable ? _DepartChoisi(vm: vm) : null,
       bas: ajustable
           ? Row(
               // les boutons du theme prennent toute la largeur : on partage
@@ -868,6 +870,52 @@ class _DepartConseille extends StatelessWidget {
               ],
             )
           : null,
+    );
+  }
+}
+
+/// Vers un campus : le départ choisi avec les boutons et l'arrivée qui en
+/// découle, sans et avec bouchons. Le départ conseillé, lui, ne bouge pas.
+class _DepartChoisi extends StatelessWidget {
+  const _DepartChoisi({required this.vm});
+
+  final PublierTrajetViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final depart = vm.dateHeureDepart;
+    final auPlusTot = vm.arriveeSansBouchons;
+    final auPlusTard = vm.arriveeEstimee;
+    final avanceMin = vm.minutesAvantCours(auPlusTard);
+    final avanceMax = vm.minutesAvantCours(auPlusTot);
+    if (depart == null ||
+        auPlusTot == null ||
+        auPlusTard == null ||
+        avanceMin == null ||
+        avanceMax == null) {
+      return const SizedBox.shrink();
+    }
+    final retardPossible = avanceMin < 0;
+    final String suite;
+    if (retardPossible) {
+      suite =
+          '. Avec des bouchons, vous risquez d’arriver après le début du '
+          'cours.';
+    } else if (avanceMin == 0) {
+      suite = ', à l’heure même avec des bouchons.';
+    } else {
+      suite = ', soit $avanceMin à $avanceMax min avant le cours.';
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        'Vous partez à ${heureMinute(depart)} : arrivée entre '
+        '${heureMinute(auPlusTot)} et ${heureMinute(auPlusTard)}$suite',
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: retardPossible ? AppColors.warning : AppColors.textPrimary,
+        ),
+      ),
     );
   }
 }
@@ -903,9 +951,10 @@ String _pointe(PublierTrajetViewModel vm) =>
 
 /// Encadré vert d'information sous le choix de l'heure.
 class _Encadre extends StatelessWidget {
-  const _Encadre({required this.texte, this.bas});
+  const _Encadre({required this.texte, this.detail, this.bas});
 
   final String texte;
+  final Widget? detail;
   final Widget? bas;
 
   @override
@@ -930,6 +979,7 @@ class _Encadre extends StatelessWidget {
                   Expanded(child: Text(texte)),
                 ],
               ),
+              ?detail,
               ?bas,
             ],
           ),
