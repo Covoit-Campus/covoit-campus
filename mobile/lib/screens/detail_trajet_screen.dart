@@ -30,29 +30,37 @@ class DetailTrajetScreen extends StatelessWidget {
     // le trajet n'est garde que pendant l'etat succes
     final trajet = vm.etat == DetailTrajetEtat.succes ? vm.trajet : null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          trajet?.estConducteur == true ? 'Mon trajet' : 'Détail du trajet',
+    return PopScope<Object?>(
+      // Trajet modifié : le retour prévient « Mes trajets », qui se recharge.
+      canPop: !vm.modifie,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        context.canPop() ? context.pop(true) : context.go(AppRoutes.trajets);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            trajet?.estConducteur == true ? 'Mon trajet' : 'Détail du trajet',
+          ),
         ),
-      ),
-      body: vm.etat == DetailTrajetEtat.erreur
-          ? _Erreur(vm: vm)
-          : trajet == null
-          ? const Center(
-              child: CircularProgressIndicator(
-                semanticsLabel: 'Chargement du trajet',
+        body: vm.etat == DetailTrajetEtat.erreur
+            ? _Erreur(vm: vm)
+            : trajet == null
+            ? const Center(
+                child: CircularProgressIndicator(
+                  semanticsLabel: 'Chargement du trajet',
+                ),
+              )
+            : _VueTrajet(
+                trajet: trajet,
+                vm: vm,
+                avecFondDeCarte: avecFondDeCarte,
               ),
-            )
-          : _VueTrajet(
-              trajet: trajet,
-              vm: vm,
-              avecFondDeCarte: avecFondDeCarte,
-            ),
-      // toujours visibles en bas, meme quand le detail defile
-      bottomNavigationBar: trajet == null
-          ? null
-          : _BoutonsDuBas(trajet: trajet),
+        // toujours visibles en bas, meme quand le detail defile
+        bottomNavigationBar: trajet == null
+            ? null
+            : _BoutonsDuBas(trajet: trajet),
+      ),
     );
   }
 }
@@ -310,6 +318,19 @@ class _LignePassager extends StatelessWidget {
   }
 }
 
+/// Ouvre le formulaire (TS28), puis affiche le trajet mis à jour avec une
+/// confirmation (maquette 37).
+Future<void> _modifier(BuildContext context, TrajetDetail trajet) async {
+  final vm = context.read<DetailTrajetViewModel>();
+  final misAJour = await context.push<TrajetDetail>(
+    AppRoutes.modifierTrajetDe(trajet.idTrajet),
+    extra: trajet,
+  );
+  if (misAJour == null || !context.mounted) return;
+  AppSnackBar.succes(context, 'Trajet mis à jour.');
+  await vm.mettreAJour(misAJour);
+}
+
 /// Bas de l'écran : « Réserver ce trajet » pour un membre, « Modifier » et
 /// « Annuler le trajet » pour le conducteur. Rien si le trajet n'est plus
 /// publié, ou s'il est complet pour un membre.
@@ -324,7 +345,7 @@ class _BoutonsDuBas extends StatelessWidget {
     final boutons = <Widget>[
       if (trajet.publie && trajet.estConducteur) ...[
         OutlinedButton(
-          onPressed: () => context.push(AppRoutes.modifierTrajetDe(id)),
+          onPressed: () => _modifier(context, trajet),
           child: const Text('Modifier le trajet'),
         ),
         OutlinedButton(

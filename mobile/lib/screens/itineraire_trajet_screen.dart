@@ -178,11 +178,11 @@ class _CarteEtapes extends StatelessWidget {
               for (final point in points)
                 _LigneEtape(
                   couleur: AppColors.warning,
-                  // numerote seulement s'il y a plusieurs arrets, comme la carte
+                  // numero si plusieurs points, comme sur la carte
                   titre: points.length > 1
-                      ? 'Arrêt ${point.ordre} : ${point.adresse}'
-                      : 'Arrêt : ${point.adresse}',
-                  detail: 'Point de rendez-vous intermédiaire',
+                      ? 'Point de rendez-vous ${point.ordre} : ${point.adresse}'
+                      : 'Point de rendez-vous : ${point.adresse}',
+                  detail: 'Des passagers peuvent monter ici',
                   heure: point.heurePassage,
                 ),
             _LigneEtape(

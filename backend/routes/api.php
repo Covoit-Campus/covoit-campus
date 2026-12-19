@@ -46,6 +46,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/voitures/{plaque}', [VoitureController::class, 'show']);
         Route::post('/trajets', [TrajetController::class, 'store']);
         Route::get('/trajets/{trajet}', [TrajetController::class, 'show'])->whereNumber('trajet');
+        // modification par le conducteur seulement (TS27)
+        Route::patch('/trajets/{trajet}', [TrajetController::class, 'update'])->whereNumber('trajet');
         // passagers acceptes d'un trajet, pour son conducteur seulement (TS37)
         Route::get('/trajets/{trajet}/passagers', PassagersTrajetController::class)->whereNumber('trajet');
         // apercu d'itineraire sans enregistrement (TS22)

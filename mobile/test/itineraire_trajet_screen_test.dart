@@ -130,10 +130,12 @@ void main() {
     expect(find.text('Place de la Mairie, 64210 Bidart'), findsOneWidget);
     expect(find.text('08:15'), findsOneWidget);
     expect(
-      find.text('Arrêt : Rond-point de la Négresse, 64200 Biarritz'),
+      find.text(
+        'Point de rendez-vous : Rond-point de la Négresse, 64200 Biarritz',
+      ),
       findsOneWidget,
     );
-    expect(find.text('Point de rendez-vous intermédiaire'), findsOneWidget);
+    expect(find.text('Des passagers peuvent monter ici'), findsOneWidget);
     expect(find.text('08:22'), findsOneWidget);
     expect(find.text('Arrivée : Campus Montaury'), findsOneWidget);
     expect(find.text('08:35'), findsOneWidget);
@@ -148,7 +150,7 @@ void main() {
     await afficher(tester, [() async => itineraireDemo(avecArret: false)]);
 
     expect(find.text('Itinéraire direct, sans arrêt'), findsOneWidget);
-    expect(find.textContaining('Arrêt :'), findsNothing);
+    expect(find.textContaining('Point de rendez-vous :'), findsNothing);
     expect(find.byKey(const Key('marqueur-rdv-1')), findsNothing);
     expect(find.text('Départ : Bidart'), findsOneWidget);
     expect(find.text('Arrivée : Campus Montaury'), findsOneWidget);
