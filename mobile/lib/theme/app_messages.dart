@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
@@ -72,8 +74,78 @@ class SuccessMessage extends StatelessWidget {
   }
 }
 
+/// Message qui disparait tout seul au bout de [duree] (bandeau de
+/// déconnexion, confirmation...). [onFin] est appelé une fois caché.
+class MessageTemporaire extends StatefulWidget {
+  const MessageTemporaire({
+    super.key,
+    required this.child,
+    this.duree = dureeParDefaut,
+    this.onFin,
+  });
+
+  static const dureeParDefaut = Duration(seconds: 4);
+
+  final Widget child;
+  final Duration duree;
+  final VoidCallback? onFin;
+
+  @override
+  State<MessageTemporaire> createState() => _MessageTemporaireState();
+}
+
+class _MessageTemporaireState extends State<MessageTemporaire> {
+  static const _fondu = Duration(milliseconds: 300);
+
+  Timer? _timer;
+  bool _visible = true;
+  bool _cache = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.duree, () {
+      if (mounted) setState(() => _visible = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    // sinon le timer tourne encore apres la fermeture de l'ecran
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _finFondu() {
+    if (_visible || _cache) return;
+    setState(() => _cache = true);
+    widget.onFin?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_cache) return const SizedBox.shrink();
+    return AnimatedOpacity(
+      opacity: _visible ? 1 : 0,
+      duration: _fondu,
+      onEnd: _finFondu,
+      child: widget.child,
+    );
+  }
+}
+
 /// Messages temporaires affichés en bas de l'écran.
 abstract final class AppSnackBar {
+  /// Durée d'affichage : un message court se lit en 3 secondes.
+  static const duree = Duration(seconds: 3);
+
+  /// Message neutre (fonction pas encore disponible...).
+  static void info(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(duration: duree, content: Text(message)));
+  }
+
   static void erreur(BuildContext context, String message) =>
       _afficher(context, message, AppColors.error, Icons.error_outline);
 
@@ -94,6 +166,7 @@ abstract final class AppSnackBar {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          duration: duree,
           backgroundColor: couleur,
           content: Row(
             children: [

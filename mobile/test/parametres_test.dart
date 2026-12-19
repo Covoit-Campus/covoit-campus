@@ -4,6 +4,7 @@ import 'package:covoit_campus/services/auth_service.dart';
 import 'package:covoit_campus/services/onboarding_storage.dart';
 import 'package:covoit_campus/services/token_storage.dart';
 import 'package:covoit_campus/theme/app_colors.dart';
+import 'package:covoit_campus/theme/app_messages.dart';
 import 'package:covoit_campus/view_models/auth_view_model.dart';
 import 'package:covoit_campus/view_models/onboarding_view_model.dart';
 import 'package:flutter/material.dart';
@@ -209,5 +210,11 @@ void main() {
     expect(find.text(AuthViewModel.messageSessionExpiree), findsOneWidget);
     expect(barre, findsNothing);
     expect(await TokenStorage().read(), isNull);
+
+    // le bandeau ne reste pas : il part tout seul apres quelques secondes
+    await tester.pump(MessageTemporaire.dureeParDefaut);
+    await tester.pumpAndSettle();
+    expect(find.text(AuthViewModel.messageSessionExpiree), findsNothing);
+    expect(find.text('Passer'), findsOneWidget);
   });
 }

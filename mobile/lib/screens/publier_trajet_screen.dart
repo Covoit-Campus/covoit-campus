@@ -63,11 +63,20 @@ class PublierTrajetScreen extends StatelessWidget {
         appBar: etape == EtapePublication.publie
             ? null
             : AppBar(
+                // bouton rond comme sur les pages de recherche
                 leading: avecRetour
                     ? IconButton(
-                        icon: const Icon(Icons.arrow_back),
                         tooltip: 'Étape précédente',
                         onPressed: vm.retour,
+                        icon: const CircleAvatar(
+                          radius: 16,
+                          backgroundColor: AppColors.background,
+                          child: Icon(
+                            Icons.chevron_left,
+                            size: 22,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
                       )
                     : null,
                 automaticallyImplyLeading: false,
@@ -135,8 +144,8 @@ class _Titre extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final titre = switch (etape) {
-      EtapePublication.depart ||
-      EtapePublication.destination => 'Créer un trajet',
+      EtapePublication.depart => 'Départ',
+      EtapePublication.destination => 'Destination',
       EtapePublication.date => 'Date',
       EtapePublication.heure => 'Heure',
       EtapePublication.places => 'Passagers',
@@ -161,15 +170,39 @@ class _Titre extends StatelessWidget {
   }
 }
 
-/// Contenu qui défile, avec le bouton principal toujours visible en bas.
+/// Contenu qui défile, avec le bouton principal en bas de l'écran.
+///
+/// [basSousLeContenu] : bouton juste sous le contenu, comme sur les
+/// maquettes date, heure et passagers (pages de recherche).
 class _Page extends StatelessWidget {
-  const _Page({required this.enfants, required this.bas});
+  const _Page({
+    required this.enfants,
+    required this.bas,
+    this.basSousLeContenu = false,
+  });
 
   final List<Widget> enfants;
   final List<Widget> bas;
+  final bool basSousLeContenu;
 
   @override
   Widget build(BuildContext context) {
+    if (basSousLeContenu) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ...enfants,
+            const SizedBox(height: 24),
+            for (final (i, bouton) in bas.indexed) ...[
+              if (i > 0) const SizedBox(height: 12),
+              bouton,
+            ],
+          ],
+        ),
+      );
+    }
     return Column(
       children: [
         Expanded(
@@ -361,6 +394,7 @@ class _EtapeDate extends StatelessWidget {
           onChoisir: vm.choisirDate,
         ),
       ],
+      basSousLeContenu: true,
       bas: [
         FilledButton(
           onPressed: vm.valider,
@@ -651,6 +685,7 @@ class _EtapeHeureState extends State<_EtapeHeure> {
         ],
         _TexteErreur(vm.erreur(PublierTrajetViewModel.champDate)),
       ],
+      basSousLeContenu: true,
       bas: [
         FilledButton(
           onPressed: vm.valider,
@@ -866,6 +901,7 @@ class _EtapePlaces extends StatelessWidget {
           ),
         ),
       ],
+      basSousLeContenu: true,
       bas: [FilledButton(onPressed: vm.valider, child: const Text('Valider'))],
     );
   }

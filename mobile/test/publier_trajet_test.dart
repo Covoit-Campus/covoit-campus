@@ -197,6 +197,7 @@ void main() {
     ) async {
       await ouvrir(tester, creerVm());
       expect(find.text('Étape 1/5'), findsOneWidget);
+      expect(find.text('Départ'), findsOneWidget);
 
       // départ vide
       await toucher(tester, find.text('Définir ce départ'));
@@ -207,6 +208,7 @@ void main() {
       await choisirCampus(tester, 'Campus Nive');
       await toucher(tester, find.text('Définir ce départ'));
       expect(find.text('Étape 2/5'), findsOneWidget);
+      expect(find.text('Destination'), findsOneWidget);
       await toucher(tester, find.text('Définir cette destination'));
       expect(
         find.text('Choisissez une adresse de destination.'),
@@ -222,7 +224,12 @@ void main() {
       await toucher(tester, find.byTooltip("Effacer l'adresse"));
       await choisirCampus(tester, 'Campus Montaury');
       await toucher(tester, find.text('Définir cette destination'));
-      await toucher(tester, find.text('Valider la date'));
+      expect(find.text('Date'), findsOneWidget);
+
+      // bouton juste sous le calendrier, pas colle en bas de l'ecran
+      final valider = find.widgetWithText(FilledButton, 'Valider la date');
+      expect(tester.getBottomLeft(valider).dy, lessThan(800 - 100));
+      await toucher(tester, valider);
 
       // aucune heure choisie, puis une heure déjà passée aujourd'hui
       await toucher(tester, find.text("Valider l'heure"));

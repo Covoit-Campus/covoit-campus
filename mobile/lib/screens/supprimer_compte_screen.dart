@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_messages.dart';
 import '../theme/app_theme.dart';
 
 /// Page « Supprimer mon compte » (maquette « supprimer-compte ») : explique
@@ -23,13 +24,7 @@ class _SupprimerCompteScreenState extends State<SupprimerCompteScreen> {
   bool _accepte = false;
 
   void _supprimer() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(SupprimerCompteScreen.messageIndisponible),
-        ),
-      );
+    AppSnackBar.info(context, SupprimerCompteScreen.messageIndisponible);
   }
 
   @override

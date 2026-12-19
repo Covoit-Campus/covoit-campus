@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_logo.dart';
+import '../../theme/app_messages.dart';
 import '../../view_models/auth_view_model.dart';
 import '../../view_models/onboarding_view_model.dart';
 import 'connexion_requise_sheet.dart';
@@ -83,7 +84,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (message != null) BandeauDeconnexion(message),
+            // le bandeau part tout seul au bout de quelques secondes
+            if (message != null)
+              MessageTemporaire(
+                key: ValueKey(message),
+                onFin: () =>
+                    context.read<AuthViewModel>().effacerMessageDeconnexion(),
+                child: BandeauDeconnexion(message),
+              ),
             // Toute la largeur : « Passer » à droite, logo centré.
             SizedBox(
               width: double.infinity,
