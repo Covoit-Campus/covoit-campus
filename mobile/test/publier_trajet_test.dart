@@ -384,13 +384,37 @@ void main() {
         findsOneWidget,
       );
 
-      // le conducteur connait ses bouchons : il decale le depart
+      expect(
+        find.text(
+          'Vous partez à 13:28 : arrivée entre 13:40 et 13:45, à l’heure '
+          'même avec des bouchons.',
+        ),
+        findsOneWidget,
+      );
+
+      // le conducteur connait ses bouchons : il decale son depart, le
+      // depart conseille ne bouge pas
       await toucher(tester, find.text('5 min plus tôt'));
-      expect(find.textContaining('Départ conseillé à 13:23'), findsOneWidget);
+      expect(find.textContaining('Départ conseillé à 13:28'), findsOneWidget);
+      expect(
+        find.text(
+          'Vous partez à 13:23 : arrivée entre 13:35 et 13:40, soit 5 à 10 '
+          'min avant le cours.',
+        ),
+        findsOneWidget,
+      );
       await toucher(tester, find.text('5 min plus tard'));
       await toucher(tester, find.text('5 min plus tard'));
-      // 13:33 + 12 min = 13:45 pile : pas plus tard
-      expect(find.textContaining('Départ conseillé à 13:33'), findsOneWidget);
+      // 13:33 + 12 min = 13:45 pile : pas plus tard, risque de retard
+      expect(find.textContaining('Départ conseillé à 13:28'), findsOneWidget);
+      expect(
+        find.textContaining('Vous partez à 13:33 : arrivée entre 13:45 et'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('vous risquez d’arriver après'),
+        findsOneWidget,
+      );
       final plusTard = tester.widget<TextButton>(
         find.widgetWithText(TextButton, '5 min plus tard'),
       );
