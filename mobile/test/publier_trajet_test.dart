@@ -233,10 +233,13 @@ void main() {
 
       // aucune heure choisie, puis une heure déjà passée aujourd'hui
       await toucher(tester, find.text("Valider l'heure"));
-      expect(find.text('Choisissez une heure de départ.'), findsOneWidget);
+      expect(find.text("Choisissez une heure d'arrivée."), findsOneWidget);
       await toucher(tester, find.text('08:00'));
       await toucher(tester, find.text("Valider l'heure"));
-      expect(find.text("L'heure de départ est déjà passée."), findsOneWidget);
+      expect(
+        find.text('Pour arriver à cette heure, il faudrait déjà être parti.'),
+        findsOneWidget,
+      );
 
       await toucher(tester, find.text('13:45'));
       await toucher(tester, find.text("Valider l'heure"));
@@ -301,10 +304,11 @@ void main() {
     expect(corps['id_campus_arrivee'], 2);
     expect(corps['plaque_immatriculation'], 'GH-789-IJ');
     expect(corps['nb_places_passagers_proposees'], 3);
-    // envoyée en UTC, à 13 h 45 heure du téléphone
+    // arrivee visee 13 h 45 : depart 13 h 45 - 12 min de trajet - 5 min de
+    // marge, envoye en UTC
     final depart = DateTime.parse(corps['date_heure_depart'] as String);
     expect(depart.isUtc, isTrue);
-    expect(depart.toLocal(), DateTime(2026, 12, 16, 13, 45));
+    expect(depart.toLocal(), DateTime(2026, 12, 16, 13, 28));
 
     await toucher(tester, find.text('Voir mes trajets'));
     expect(find.text('Mes trajets publie=42'), findsOneWidget);
@@ -350,6 +354,54 @@ void main() {
         'longitude_point': -1.51,
       },
     ]);
+  });
+
+  group('Heure du cours', () {
+    testWidgets('vers un campus : heure d’arrivée, départ calculé', (
+      tester,
+    ) async {
+      await ouvrir(tester, creerVm());
+      await choisirCampus(tester, 'Campus Nive');
+      await toucher(tester, find.text('Définir ce départ'));
+      await choisirCampus(tester, 'Campus Montaury');
+      await toucher(tester, find.text('Définir cette destination'));
+      await toucher(tester, find.text('Valider la date'));
+
+      expect(
+        find.text('À quelle heure voulez-vous arriver au campus ?'),
+        findsOneWidget,
+      );
+      expect(find.text('Heures de début de cours'), findsOneWidget);
+      await toucher(tester, find.text('08:00'));
+      await toucher(tester, find.text('13:45'));
+      // 12 min de trajet (faux OSRM) et 5 min de marge
+      expect(
+        find.text('Départ conseillé à 13:28 : 12 min de trajet et 5 min de '
+            'marge.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('depuis un campus : heure de départ, fins de cours', (
+      tester,
+    ) async {
+      final vm = creerVm();
+      await ouvrir(tester, vm);
+      await choisirCampus(tester, 'Campus Montaury');
+      await toucher(tester, find.text('Définir ce départ'));
+      await tester.enterText(champ(), 'place des basques');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      await toucher(tester, find.text('Place des Basques'));
+      await toucher(tester, find.text('Définir cette destination'));
+      await toucher(tester, find.text('Valider la date'));
+
+      expect(find.text('À quelle heure partez-vous du campus ?'), findsOneWidget);
+      expect(find.text('Heures de fin de cours'), findsOneWidget);
+      await toucher(tester, find.text('17:15'));
+      expect(vm.dateHeureDepart, DateTime(2026, 12, 16, 17, 15));
+      expect(find.textContaining('Départ conseillé'), findsNothing);
+    });
   });
 
   testWidgets('point de rendez-vous ajouté puis vide ou retiré', (tester) async {

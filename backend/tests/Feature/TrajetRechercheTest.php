@@ -144,6 +144,30 @@ class TrajetRechercheTest extends TestCase
         $this->assertSame([$aprem->id_trajet, $soir->id_trajet], $this->idsTrouves($this->rechercher(['heure' => '12:00'])));
     }
 
+    public function test_vers_un_campus_par_heure_d_arrivee(): void
+    {
+        Sanctum::actingAs(Utilisateur::factory()->create());
+        $demain = now()->addDay();
+        $trajet = fn (string $depart, string $arrivee) => Trajet::factory()->create([
+            'date_heure_depart' => $demain->copy()->setTimeFromTimeString($depart),
+            'date_heure_arrivee' => $demain->copy()->setTimeFromTimeString($arrivee),
+        ]);
+        $juste = $trajet('07:35', '07:55');
+        $tot = $trajet('07:10', '07:30');
+        $trajet('06:30', '06:50'); // arrive plus d'une heure avant le cours
+        $trajet('07:50', '08:10'); // arrive apres le debut du cours
+
+        // cours a 8h : le trajet qui arrive le plus pres de 8h d'abord
+        $this->assertSame([$juste->id_trajet, $tot->id_trajet], $this->idsTrouves($this->rechercher(['heure_arrivee' => '08:00'])));
+    }
+
+    public function test_heure_de_depart_et_d_arrivee_ensemble_donnent_422(): void
+    {
+        $this->rechercher(['heure' => '17:15', 'heure_arrivee' => '08:00'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['heure_arrivee']);
+    }
+
     public function test_pagination_par_20(): void
     {
         Trajet::factory()->count(21)->create();

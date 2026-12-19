@@ -9,7 +9,10 @@ use Illuminate\Foundation\Http\FormRequest;
  * Criteres de recherche de trajets (GET /api/v1/trajets, scenario 3.5.14, regles de gestion 2.4).
  *
  * Depart et arrivee : une ville ou un campus (au moins l'un des deux). Date obligatoire, jamais passee (A2).
- * Heure facultative : heure de depart minimale ce jour-la. Places facultatives : 1 par defaut.
+ * Heure facultative, celle du cours du passager :
+ * - heure : depuis un campus, heure de depart minimale ce jour-la (fin du cours) ;
+ * - heure_arrivee : vers un campus, le trajet doit arriver dans l'heure qui precede (debut du cours).
+ * Places facultatives : 1 par defaut.
  */
 class RechercherTrajetsRequest extends FormRequest
 {
@@ -30,6 +33,7 @@ class RechercherTrajetsRequest extends FormRequest
             'id_campus_arrivee' => ['required_without:ville_arrivee', 'nullable', 'integer', 'exists:campus,id_campus'],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'heure' => ['sometimes', 'nullable', 'date_format:H:i'],
+            'heure_arrivee' => ['sometimes', 'nullable', 'date_format:H:i', 'prohibits:heure'],
             'places' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ];
@@ -53,6 +57,8 @@ class RechercherTrajetsRequest extends FormRequest
             'date.date_format' => 'La date doit être au format AAAA-MM-JJ.',
             'date.after_or_equal' => 'La date ne peut pas être passée.',
             'heure.date_format' => 'L\'heure doit être au format HH:MM.',
+            'heure_arrivee.date_format' => 'L\'heure doit être au format HH:MM.',
+            'heure_arrivee.prohibits' => 'Choisissez une heure de départ ou une heure d\'arrivée, pas les deux.',
             'places.integer' => 'Le nombre de places doit être un nombre entier.',
             'places.min' => 'Il faut au moins une place.',
         ];
@@ -68,6 +74,19 @@ class RechercherTrajetsRequest extends FormRequest
         $maintenant = CarbonImmutable::now();
 
         return $debut instanceof CarbonImmutable && $debut->greaterThan($maintenant) ? $debut : $maintenant;
+    }
+
+    /**
+     * Heure d'arrivee voulue (debut du cours), ou null si le passager cherche par heure de depart.
+     */
+    public function arriveeVoulue(): ?CarbonImmutable
+    {
+        if (! $this->filled('heure_arrivee')) {
+            return null;
+        }
+        $arrivee = CarbonImmutable::createFromFormat('Y-m-d H:i', (string) $this->input('date').' '.(string) $this->input('heure_arrivee'), (string) config('app.timezone'));
+
+        return $arrivee instanceof CarbonImmutable ? $arrivee : null;
     }
 
     public function places(): int

@@ -655,94 +655,84 @@ class _EtapeHeure extends StatefulWidget {
 
 class _EtapeHeureState extends State<_EtapeHeure> {
   late bool _autre = () {
-    final heure = context.read<PublierTrajetViewModel>().heure;
-    return heure != null &&
-        !PublierTrajetViewModel.heuresFrequentes.contains(heure);
+    final vm = context.read<PublierTrajetViewModel>();
+    final heure = vm.heure;
+    return vm.heuresFrequentes.isEmpty ||
+        (heure != null && !vm.heuresFrequentes.contains(heure));
   }();
+
+  @override
+  void initState() {
+    super.initState();
+    // hors campus, pas d'heures proposees : la liste s'ouvre sur 08:00
+    final vm = context.read<PublierTrajetViewModel>();
+    if (vm.heuresFrequentes.isEmpty && vm.heure == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) vm.choisirHeure((heure: 8, minute: 0));
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<PublierTrajetViewModel>();
     final heure = vm.heure;
+    final titreSection = Theme.of(
+      context,
+    ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600);
+    final (question, proposees) = switch (vm.modeHeure) {
+      ModeHeure.arriveeCampus => (
+        'À quelle heure voulez-vous arriver au campus ?',
+        'Heures de début de cours',
+      ),
+      ModeHeure.departCampus => (
+        'À quelle heure partez-vous du campus ?',
+        'Heures de fin de cours',
+      ),
+      ModeHeure.depart => ('À quelle heure partez-vous ?', null),
+    };
 
     return _Page(
       enfants: [
         Text(
-          'Heures de cours fréquentes',
-          style: Theme.of(context).textTheme.titleSmall
-              ?.copyWith(fontWeight: FontWeight.w600),
+          question,
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 2.4,
-          children: [
-            for (final h in PublierTrajetViewModel.heuresFrequentes)
-              _Choix(
-                texte: _texteHeure(h),
-                choisi: !_autre && h == heure,
-                onTap: () {
-                  setState(() => _autre = false);
-                  vm.choisirHeure(h);
-                },
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 44,
-          child: _Choix(
-            texte: 'Autre heure…',
-            choisi: _autre,
-            onTap: () {
-              setState(() => _autre = true);
-              vm.choisirHeure(heure ?? (heure: 9, minute: 0));
+        const SizedBox(height: 16),
+        if (proposees != null) ...[
+          Text(proposees, style: titreSection),
+          const SizedBox(height: 12),
+          _HeuresProposees(
+            heures: vm.heuresFrequentes,
+            choisie: _autre ? null : heure,
+            onChoisir: (h) {
+              setState(() => _autre = false);
+              vm.choisirHeure(h);
             },
           ),
-        ),
-        if (_autre && heure != null) ...[
-          const SizedBox(height: 20),
-          Text(
-            'Choisir une heure précise',
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _ListeNombres(
-                libelle: 'Heures',
-                valeur: heure.heure,
-                valeurs: [for (var h = 0; h < 24; h++) h],
-                onChanged: (h) =>
-                    vm.choisirHeure((heure: h, minute: heure.minute)),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  ':',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                ),
-              ),
-              _ListeNombres(
-                libelle: 'Minutes',
-                valeur: heure.minute,
-                valeurs: [
-                  for (var m = 0; m < 60; m += 5) m,
-                  // minute déjà choisie hors des pas de 5 minutes
-                  if (heure.minute % 5 != 0) heure.minute,
-                ],
-                onChanged: (m) =>
-                    vm.choisirHeure((heure: heure.heure, minute: m)),
-              ),
-            ],
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 44,
+            child: _Choix(
+              texte: 'Autre heure…',
+              choisi: _autre,
+              onTap: () {
+                setState(() => _autre = true);
+                vm.choisirHeure(heure ?? (heure: 9, minute: 0));
+              },
+            ),
           ),
         ],
+        if (_autre && heure != null) ...[
+          const SizedBox(height: 20),
+          if (proposees != null) ...[
+            Text('Choisir une heure précise', style: titreSection),
+            const SizedBox(height: 12),
+          ],
+          _HeurePrecise(heure: heure, onChanged: vm.choisirHeure),
+        ],
+        if (vm.modeHeure == ModeHeure.arriveeCampus) _DepartConseille(vm: vm),
         _TexteErreur(vm.erreur(PublierTrajetViewModel.champDate)),
       ],
       basSousLeContenu: true,
@@ -752,6 +742,126 @@ class _EtapeHeureState extends State<_EtapeHeure> {
           child: const Text("Valider l'heure"),
         ),
       ],
+    );
+  }
+}
+
+/// Grille des heures proposées (débuts ou fins de cours).
+class _HeuresProposees extends StatelessWidget {
+  const _HeuresProposees({
+    required this.heures,
+    required this.choisie,
+    required this.onChoisir,
+  });
+
+  final List<Heure> heures;
+  final Heure? choisie;
+  final ValueChanged<Heure> onChoisir;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 2.4,
+      children: [
+        for (final h in heures)
+          _Choix(
+            texte: _texteHeure(h),
+            choisi: h == choisie,
+            onTap: () => onChoisir(h),
+          ),
+      ],
+    );
+  }
+}
+
+/// Heures et minutes au choix, dans deux listes déroulantes.
+class _HeurePrecise extends StatelessWidget {
+  const _HeurePrecise({required this.heure, required this.onChanged});
+
+  final Heure heure;
+  final ValueChanged<Heure> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _ListeNombres(
+          libelle: 'Heures',
+          valeur: heure.heure,
+          valeurs: [for (var h = 0; h < 24; h++) h],
+          onChanged: (h) => onChanged((heure: h, minute: heure.minute)),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            ':',
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+          ),
+        ),
+        _ListeNombres(
+          libelle: 'Minutes',
+          valeur: heure.minute,
+          valeurs: [
+            for (var m = 0; m < 60; m += 5) m,
+            // minute déjà choisie hors des pas de 5 minutes
+            if (heure.minute % 5 != 0) heure.minute,
+          ],
+          onChanged: (m) => onChanged((heure: heure.heure, minute: m)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Vers un campus : départ calculé avec la durée du trajet et la marge.
+class _DepartConseille extends StatelessWidget {
+  const _DepartConseille({required this.vm});
+
+  final PublierTrajetViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final depart = vm.dateHeureDepart;
+    final duree = vm.dureeMinutes;
+    final String texte;
+    if (vm.heure == null) {
+      texte =
+          "Choisissez l'heure de votre cours : l'appli calcule l'heure de "
+          'départ.';
+    } else if (depart != null && duree != null) {
+      texte =
+          'Départ conseillé à ${heureMinute(depart)} : $duree min de trajet '
+          'et ${PublierTrajetViewModel.margeMinutes} min de marge.';
+    } else if (vm.dureeEnCours) {
+      texte = 'Calcul de la durée du trajet…';
+    } else {
+      texte = 'Durée du trajet inconnue pour le moment.';
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Semantics(
+        liveRegion: true,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.schedule, color: AppColors.primary),
+              const SizedBox(width: 12),
+              Expanded(child: Text(texte)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1163,7 +1273,7 @@ class _Recapitulatif extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _Info(
-                        libelle: 'Date & Heure',
+                        libelle: 'Départ',
                         valeur: dateCourte(vm.dateHeureDepart!, DateTime.now()),
                         erreur: vm.erreur(PublierTrajetViewModel.champDate),
                       ),
@@ -1179,6 +1289,11 @@ class _Recapitulatif extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (vm.modeHeure == ModeHeure.arriveeCampus)
+                  _Info(
+                    libelle: 'Arrivée au campus visée',
+                    valeur: heureMinute(vm.heureChoisie!),
+                  ),
                 _Info(
                   libelle: 'Points de rendez-vous',
                   valeur: _textePoints(vm, itineraire),
