@@ -1,4 +1,5 @@
 import '../models/adresse.dart';
+import '../models/itineraire_trajet.dart';
 import '../models/mon_trajet.dart';
 import '../models/passager.dart';
 import '../models/trajet_detail.dart';
@@ -63,6 +64,14 @@ class TrajetService {
       for (final p in body['data'] as List<dynamic>)
         Passager.fromJson(p as Map<String, dynamic>),
     ];
+  }
+
+  /// GET /v1/trajets/{id}/itineraire (TS35) : étapes, distance, durée et
+  /// tracé de la route pour la carte.
+  Future<ItineraireTrajet> fetchItineraire(int id) async {
+    final body =
+        await _client.get('/v1/trajets/$id/itineraire') as Map<String, dynamic>;
+    return ItineraireTrajet.fromJson(body['data'] as Map<String, dynamic>);
   }
 
   /// POST /v1/trajets (TS23) : publie un trajet et renvoie son identifiant.
