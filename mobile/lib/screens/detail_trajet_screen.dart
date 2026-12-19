@@ -268,9 +268,7 @@ class _LignePassager extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = passager.photoUrl;
     final point = passager.point;
-    final rdv = point == null
-        ? 'monte au départ'
-        : 'monte à ${point.adresse}';
+    final rdv = point == null ? 'monte au départ' : 'monte à ${point.adresse}';
     // « Sophie G. » comme sur la maquette
     final nom = passager.nom.isEmpty
         ? passager.prenom

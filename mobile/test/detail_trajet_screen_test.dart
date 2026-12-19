@@ -187,7 +187,10 @@ void main() {
     expect(find.text('Jeudi 17 décembre'), findsOneWidget);
     expect(find.text('08:15 • Bidart'), findsOneWidget);
     expect(find.text('08:22 • Point de rendez-vous 1'), findsOneWidget);
-    expect(find.textContaining('vous le choisirez en réservant'), findsOneWidget);
+    expect(
+      find.textContaining('vous le choisirez en réservant'),
+      findsOneWidget,
+    );
     expect(
       find.text('Rond-point de la Négresse, 64200 Biarritz'),
       findsOneWidget,

@@ -677,9 +677,8 @@ class _EtapeHeureState extends State<_EtapeHeure> {
   Widget build(BuildContext context) {
     final vm = context.watch<PublierTrajetViewModel>();
     final heure = vm.heure;
-    final titreSection = Theme.of(
-      context,
-    ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600);
+    final titreSection = Theme.of(context).textTheme.titleSmall
+        ?.copyWith(fontWeight: FontWeight.w600);
     final (question, proposees) = switch (vm.modeHeure) {
       ModeHeure.arriveeCampus => (
         'À quelle heure voulez-vous arriver au campus ?',
@@ -762,12 +761,12 @@ class _HeuresProposees extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 2.4,
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 2.4,
       children: [
         for (final h in heures)
           _Choix(

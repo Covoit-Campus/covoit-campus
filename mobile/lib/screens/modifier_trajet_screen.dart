@@ -6,7 +6,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_messages.dart';
 import '../theme/app_theme.dart';
 import '../view_models/modifier_trajet_view_model.dart';
-import '../view_models/publier_trajet_view_model.dart' show PublierTrajetViewModel;
+import '../view_models/publier_trajet_view_model.dart'
+    show PublierTrajetViewModel;
 import '../widgets/carte_trajet.dart';
 import '../widgets/champ_adresse.dart';
 import '../widgets/formulaire.dart';

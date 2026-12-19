@@ -376,8 +376,10 @@ void main() {
       await toucher(tester, find.text('13:45'));
       // 12 min de trajet (faux OSRM) et 5 min de marge
       expect(
-        find.text('Départ conseillé à 13:28 : 12 min de trajet et 5 min de '
-            'marge.'),
+        find.text(
+          'Départ conseillé à 13:28 : 12 min de trajet et 5 min de '
+          'marge.',
+        ),
         findsOneWidget,
       );
 
@@ -422,21 +424,28 @@ void main() {
       await toucher(tester, find.text('Définir cette destination'));
       await toucher(tester, find.text('Valider la date'));
 
-      expect(find.text('À quelle heure partez-vous du campus ?'), findsOneWidget);
+      expect(
+        find.text('À quelle heure partez-vous du campus ?'),
+        findsOneWidget,
+      );
       expect(find.text('Heures de fin de cours'), findsOneWidget);
       await toucher(tester, find.text('17:15'));
       expect(vm.dateHeureDepart, DateTime(2026, 12, 16, 17, 15));
       expect(find.textContaining('Départ conseillé'), findsNothing);
       // le soir aussi : 12 min de trajet + 12 min de bouchons
       expect(
-        find.text('Arrivée estimée vers 17:39 : 12 min de trajet et 12 min de '
-            'marge (heure de pointe).'),
+        find.text(
+          'Arrivée estimée vers 17:39 : 12 min de trajet et 12 min de '
+          'marge (heure de pointe).',
+        ),
         findsOneWidget,
       );
     });
   });
 
-  testWidgets('point de rendez-vous ajouté puis vide ou retiré', (tester) async {
+  testWidgets('point de rendez-vous ajouté puis vide ou retiré', (
+    tester,
+  ) async {
     await ouvrir(tester, creerVm());
     await choisirCampus(tester, 'Campus Nive');
 
