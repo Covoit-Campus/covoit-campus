@@ -17,9 +17,12 @@ class AdresseController extends Controller
      * celles du Pays basque et des Landes d'abord. Les champs suivent ceux de la publication d'un trajet
      * (libelle pour adresse_depart, ville pour ville_depart...). Une liste vide signifie « adresse introuvable ».
      * L'appli attend 3 caracteres et 300 ms sans frappe avant d'appeler cette route.
+     * Route publique : la recherche de trajets marche aussi sans connexion (TS32).
+     *
+     * @unauthenticated
      *
      * @return AnonymousResourceCollection<AdresseResource> 200 avec les suggestions, 422 si q fait moins de 3 caracteres,
-     *                                                      401 sans jeton valide, 429 apres 60 appels en une minute,
+     *                                                      429 apres 60 appels en une minute (par membre, ou par adresse IP sans jeton),
      *                                                      503 si l'IGN est indisponible
      */
     public function index(SuggererAdressesRequest $request, AdresseService $adresses): AnonymousResourceCollection

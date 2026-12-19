@@ -24,6 +24,10 @@ Route::prefix('v1')->group(function () {
     // recherche de trajets, publique : sans jeton les infos du conducteur sont masquees (TS31)
     Route::get('/trajets', [TrajetController::class, 'index']);
 
+    // suggestions pendant la saisie d'une adresse (TS21), publiques car la recherche marche aussi
+    // sans connexion (TS32) ; 60 appels par minute par membre, ou par adresse IP sans jeton
+    Route::get('/adresses', [AdresseController::class, 'index'])->middleware('throttle:adresses');
+
     // routes de connexion, limitees a 10 appels par minute (429 au dela)
     Route::middleware('throttle:authentification')->group(function () {
         Route::post('/auth/token', [AuthController::class, 'token']);
@@ -55,7 +59,5 @@ Route::prefix('v1')->group(function () {
         Route::get('/trajets/{trajet}/itineraire', ItineraireTrajetController::class)->whereNumber('trajet');
         // apercu d'itineraire sans enregistrement (TS22)
         Route::post('/itineraires', ItineraireController::class);
-        // suggestions pendant la saisie d'une adresse, limitees a 60 appels par minute (TS21)
-        Route::get('/adresses', [AdresseController::class, 'index'])->middleware('throttle:adresses');
     });
 });
