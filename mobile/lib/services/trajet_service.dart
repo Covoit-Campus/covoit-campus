@@ -1,3 +1,4 @@
+import '../models/adresse.dart';
 import '../models/mon_trajet.dart';
 import '../models/passager.dart';
 import '../models/trajet_detail.dart';
@@ -39,6 +40,19 @@ class TrajetService {
     return TrajetDetail.fromJson(body['data'] as Map<String, dynamic>);
   }
 
+  /// PATCH /v1/trajets/{id} (TS27) : seuls les [champs] envoyés changent.
+  /// Renvoie le trajet mis à jour.
+  ///
+  /// Lève une [ValidationException] (422) si un champ est refusé, ou une
+  /// [ApiException] 409 si le trajet est annulé ou parti, ou le créneau pris.
+  Future<TrajetDetail> modifier(int id, Map<String, Object?> champs) async {
+    final body = await _client.patch(
+      '/v1/trajets/$id',
+      body: champs,
+    ) as Map<String, dynamic>;
+    return TrajetDetail.fromJson(body['data'] as Map<String, dynamic>);
+  }
+
   /// GET /v1/trajets/{id}/passagers (TS37) : passagers acceptés, conducteur
   /// seulement (403 sinon).
   Future<List<Passager>> fetchPassagers(int idTrajet) async {
@@ -50,4 +64,50 @@ class TrajetService {
         Passager.fromJson(p as Map<String, dynamic>),
     ];
   }
+
+  /// POST /v1/trajets (TS23) : publie un trajet et renvoie son identifiant.
+  ///
+  /// Lève une [ValidationException] (422) si une saisie est refusée, ou une
+  /// [ApiException] 409 si le créneau est déjà pris ou si le maximum de
+  /// 4 trajets par jour est atteint (A5), 503 si l'itinéraire est indisponible.
+  Future<int> publier({
+    required Adresse depart,
+    required Adresse arrivee,
+    required DateTime dateHeureDepart,
+    required String plaque,
+    required int nbPlaces,
+    List<Adresse> pointsRendezVous = const [],
+  }) async {
+    final body = await _client.post(
+      '/v1/trajets',
+      body: {
+        'adresse_depart': _adresseComplete(depart),
+        'ville_depart': depart.ville,
+        'latitude_depart': depart.latitude,
+        'longitude_depart': depart.longitude,
+        'id_campus_depart': ?depart.idCampus,
+        'adresse_arrivee': _adresseComplete(arrivee),
+        'ville_arrivee': arrivee.ville,
+        'latitude_arrivee': arrivee.latitude,
+        'longitude_arrivee': arrivee.longitude,
+        'id_campus_arrivee': ?arrivee.idCampus,
+        'date_heure_depart': dateHeureDepart.toUtc().toIso8601String(),
+        'plaque_immatriculation': plaque,
+        'nb_places_passagers_proposees': nbPlaces,
+        'points_rendez_vous': [
+          for (final point in pointsRendezVous)
+            {
+              'adresse_point': _adresseComplete(point),
+              'latitude_point': point.latitude,
+              'longitude_point': point.longitude,
+            },
+        ],
+      },
+    ) as Map<String, dynamic>;
+    return (body['data'] as Map<String, dynamic>)['id_trajet'] as int;
+  }
+
+  /// Adresse enregistrée : celle du campus plutôt que « Campus Nive ».
+  static String _adresseComplete(Adresse adresse) =>
+      adresse.adresseCampus ?? adresse.libelle;
 }

@@ -26,6 +26,7 @@ class DetailTrajetViewModel extends ChangeNotifier {
 
   List<Passager>? _passagers;
   bool _erreurPassagers = false;
+  bool _modifie = false;
 
   DetailTrajetEtat get etat => _etat;
   TrajetDetail? get trajet => _trajet;
@@ -37,6 +38,9 @@ class DetailTrajetViewModel extends ChangeNotifier {
   /// Passagers acceptés (conducteur seulement), null pendant le chargement.
   List<Passager>? get passagers => _passagers;
   bool get erreurPassagers => _erreurPassagers;
+
+  /// Vrai si le trajet a été modifié : « Mes trajets » doit se recharger.
+  bool get modifie => _modifie;
 
   Future<void> charger() async {
     _etat = DetailTrajetEtat.chargement;
@@ -67,6 +71,14 @@ class DetailTrajetViewModel extends ChangeNotifier {
   }
 
   Future<void> reessayer() => charger();
+
+  /// Affiche le trajet renvoyé par la modification (TS28, maquette 37). Les
+  /// passagers sont rechargés : leur point de rendez-vous a pu changer.
+  Future<void> mettreAJour(TrajetDetail trajet) async {
+    _trajet = trajet;
+    _modifie = true;
+    await chargerPassagers();
+  }
 
   Future<void> chargerPassagers() async {
     _passagers = null;

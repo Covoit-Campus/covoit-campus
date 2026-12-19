@@ -35,7 +35,7 @@ class PublicationTrajet
         $points = array_values($donnees['points_rendez_vous'] ?? []);
 
         // verifie avant d'appeler OSRM : inutile de calculer un trajet qui sera refuse
-        $this->verifierMaximumDuJour($conducteur, $depart);
+        $this->verifierMaximumDuJour($conducteur->id_utilisateur, $depart);
 
         // E1 : OSRM indisponible -> 503 (ItineraireIndisponibleException, TS22) ; aucune route -> 422
         $itineraire = $this->itineraires->calculer(
@@ -55,8 +55,8 @@ class PublicationTrajet
             // l'une apres l'autre, la seconde voit le trajet de la premiere
             Utilisateur::whereKey($conducteur->id_utilisateur)->lockForUpdate()->first();
 
-            $this->verifierMaximumDuJour($conducteur, $depart);
-            $this->verifierCreneauLibre($conducteur, $depart, $arrivee);
+            $this->verifierMaximumDuJour($conducteur->id_utilisateur, $depart);
+            $this->verifierCreneauLibre($conducteur->id_utilisateur, $depart, $arrivee);
 
             $trajet = new Trajet([
                 'adresse_depart' => $donnees['adresse_depart'],
@@ -100,10 +100,13 @@ class PublicationTrajet
 
     /**
      * A5 : au plus 4 trajets publies (non annules) le jour du depart.
+     *
+     * @param  Trajet|null  $sauf  trajet en cours de modification, a ne pas compter (TS27)
      */
-    private function verifierMaximumDuJour(Utilisateur $conducteur, Carbon $depart): void
+    public function verifierMaximumDuJour(int $idConducteur, Carbon $depart, ?Trajet $sauf = null): void
     {
-        $nombre = Trajet::where('id_conducteur', $conducteur->id_utilisateur)
+        $nombre = Trajet::where('id_conducteur', $idConducteur)
+            ->when($sauf, fn ($requete, Trajet $trajet) => $requete->whereKeyNot($trajet->id_trajet))
             ->where('statut_trajet', '!=', Trajet::STATUT_ANNULE)
             ->whereBetween('date_heure_depart', [$depart->copy()->startOfDay(), $depart->copy()->endOfDay()])
             ->count();
@@ -115,10 +118,13 @@ class PublicationTrajet
 
     /**
      * A5 : le nouveau trajet ne doit pas chevaucher un autre trajet non annule du conducteur.
+     *
+     * @param  Trajet|null  $sauf  trajet en cours de modification, a ignorer (TS27)
      */
-    private function verifierCreneauLibre(Utilisateur $conducteur, Carbon $depart, Carbon $arrivee): void
+    public function verifierCreneauLibre(int $idConducteur, Carbon $depart, Carbon $arrivee, ?Trajet $sauf = null): void
     {
-        $chevauche = Trajet::where('id_conducteur', $conducteur->id_utilisateur)
+        $chevauche = Trajet::where('id_conducteur', $idConducteur)
+            ->when($sauf, fn ($requete, Trajet $trajet) => $requete->whereKeyNot($trajet->id_trajet))
             ->where('statut_trajet', '!=', Trajet::STATUT_ANNULE)
             ->where('date_heure_depart', '<', $arrivee)
             ->where('date_heure_arrivee', '>', $depart)

@@ -820,6 +820,78 @@
           }
         },
         {
+          "name": "Modifier un trajet (conducteur)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date_heure_depart\": \"2026-12-22T08:15:00+01:00\",\n  \"nb_places_passagers_proposees\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/trajets/{{id_trajet}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets",
+                "{{id_trajet}}"
+              ]
+            },
+            "description": "Modifie un trajet du membre connecte (TS27). Seuls les champs envoyes changent : memes champs que la publication. Un lieu s'envoie en entier (adresse, ville, latitude, longitude). points_rendez_vous remplace toute la liste : garder id_point_rdv pour un point existant. Distance, duree et heures sont recalculees par OSRM si un lieu change. 200 avec le trajet mis a jour, 401 sans jeton, 403 autre membre, 404 trajet inconnu, 409 trajet annule, termine ou deja parti, creneau pris ou 4 trajets ce jour-la, 422 champ invalide ou moins de places que deja reservees, 503 itineraire indisponible."
+          }
+        },
+        {
+          "name": "Modifier un trajet : date passée (422)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date_heure_depart\": \"2026-01-01T08:00:00+01:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/trajets/{{id_trajet}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets",
+                "{{id_trajet}}"
+              ]
+            },
+            "description": "La date est refusee, l'erreur est dans errors.date_heure_depart."
+          }
+        },
+        {
           "name": "Mes trajets",
           "request": {
             "method": "GET",
