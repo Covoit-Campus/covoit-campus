@@ -26,6 +26,13 @@ enum ChargementPublication { chargement, erreur, pret }
 /// Heure de départ choisie (sans dépendre de Flutter Material).
 typedef Heure = ({int heure, int minute});
 
+/// Point de rendez-vous en cours de saisie : un endroit sur la route où des
+/// passagers peuvent monter. [adresse] est null tant qu'aucune suggestion
+/// n'est choisie.
+class PointPublication {
+  Adresse? adresse;
+}
+
 /// Publication d'un trajet (US08, scénario 3.5.8, TS24).
 ///
 /// Les champs sont vérifiés étape par étape dans l'application, puis le
@@ -63,7 +70,11 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
   /// Champs du récapitulatif, où s'affichent les erreurs du serveur.
   static const champDepart = 'depart';
-  static const champPoint = 'point';
+  static const champPoints = 'points';
+  static String champPoint(int index) => 'point-$index';
+
+  /// Même limite que l'API (5 points de rendez-vous par trajet).
+  static const pointsMax = 5;
   static const champArrivee = 'arrivee';
   static const champDate = 'date_heure_depart';
   static const champVehicule = 'vehicule';
@@ -75,7 +86,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
   EtapePublication _etape = EtapePublication.depart;
   Adresse? _depart;
-  Adresse? _point;
+  final List<PointPublication> _points = [];
   Adresse? _arrivee;
   int _formulaire = 0;
   late DateTime _date = _aujourdHui;
@@ -100,7 +111,11 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
   EtapePublication get etape => _etape;
   Adresse? get depart => _depart;
-  Adresse? get point => _point;
+  List<PointPublication> get points => List.unmodifiable(_points);
+  bool get peutAjouterPoint => _points.length < pointsMax;
+
+  /// Adresses des points choisis, dans l'ordre de passage.
+  List<Adresse> get adressesPoints => [for (final p in _points) ?p.adresse];
   Adresse? get arrivee => _arrivee;
 
   /// Change à chaque formulaire vidé : les champs d'adresse repartent à zéro.
@@ -155,7 +170,10 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
   /// Vrai si l'utilisateur a commencé à remplir le formulaire (A3).
   bool get aUneSaisie =>
-      _depart != null || _point != null || _arrivee != null || _heure != null;
+      _depart != null ||
+      adressesPoints.isNotEmpty ||
+      _arrivee != null ||
+      _heure != null;
 
   /// Charge les véhicules du membre.
   Future<void> charger() async {
@@ -190,8 +208,21 @@ class PublierTrajetViewModel extends ChangeNotifier {
   void choisirDepart(Adresse? adresse) =>
       _changer(champDepart, () => _depart = adresse);
 
-  void choisirPoint(Adresse? adresse) =>
-      _changer(champPoint, () => _point = adresse);
+  void ajouterPoint() {
+    if (!peutAjouterPoint) return;
+    _changer(champPoints, () => _points.add(PointPublication()));
+  }
+
+  void changerPoint(PointPublication point, Adresse? adresse) => _changer(
+    champPoint(_points.indexOf(point)),
+    () => point.adresse = adresse,
+  );
+
+  void retirerPoint(PointPublication point) => _changer(champPoints, () {
+    _points.remove(point);
+    // les erreurs suivent le numero du point : elles ne sont plus a jour
+    _erreurs.removeWhere((champ, _) => champ.startsWith('point-'));
+  });
 
   void choisirArrivee(Adresse? adresse) =>
       _changer(champArrivee, () => _arrivee = adresse);
@@ -233,10 +264,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
   /// Bouton du bas de chaque étape : vérifie l'étape puis passe à la suivante.
   void valider() {
     final erreur = switch (_etape) {
-      EtapePublication.depart =>
-        _depart == null
-            ? (champDepart, 'Choisissez une adresse de départ.')
-            : null,
+      EtapePublication.depart => _verifierDepart(),
       EtapePublication.destination => _verifierDestination(),
       EtapePublication.date => null,
       EtapePublication.heure => _verifierHeure(),
@@ -256,6 +284,21 @@ class PublierTrajetViewModel extends ChangeNotifier {
     _etape = EtapePublication.values[_etape.index + 1];
     notifyListeners();
     if (_etape == EtapePublication.verification) calculer();
+  }
+
+  (String, String)? _verifierDepart() {
+    if (_depart == null) {
+      return (champDepart, 'Choisissez une adresse de départ.');
+    }
+    for (final (i, point) in _points.indexed) {
+      if (point.adresse == null) {
+        return (
+          champPoint(i),
+          'Choisissez une adresse dans les suggestions ou retirez ce point.',
+        );
+      }
+    }
+    return null;
   }
 
   (String, String)? _verifierDestination() {
@@ -322,7 +365,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
       _itineraire = await _itineraires.calculer(
         depart: depart.position,
         arrivee: arrivee.position,
-        pointsRendezVous: [?_point?.position],
+        pointsRendezVous: [for (final a in adressesPoints) a.position],
         dateHeureDepart: dateHeureDepart,
       );
     } on ValidationException catch (e) {
@@ -372,7 +415,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
         dateHeureDepart: dateHeure,
         plaque: vehicule.plaqueImmatriculation,
         nbPlaces: _places,
-        pointsRendezVous: [?_point],
+        pointsRendezVous: adressesPoints,
       );
       _etape = EtapePublication.publie;
       return true;
@@ -403,7 +446,9 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
   /// Champ du récapitulatif correspondant à une clé d'erreur de l'API.
   static String? _champDe(String cle) {
-    if (cle.startsWith('points_rendez_vous')) return champPoint;
+    final point = RegExp(r'^points_rendez_vous\.(\d+)\.').firstMatch(cle);
+    if (point != null) return champPoint(int.parse(point.group(1)!));
+    if (cle == 'points_rendez_vous') return champPoints;
     if (cle.endsWith('_depart') && cle != champDate) return champDepart;
     if (cle.endsWith('_arrivee')) return champArrivee;
     return switch (cle) {
@@ -420,7 +465,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
     _etape = EtapePublication.depart;
     _formulaire++;
     _depart = null;
-    _point = null;
+    _points.clear();
     _arrivee = null;
     _date = _aujourdHui;
     _heure = null;

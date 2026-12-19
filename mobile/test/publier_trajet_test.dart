@@ -319,7 +319,9 @@ void main() {
     await tester.pumpAndSettle();
     await toucher(tester, find.text('Place des Basques'));
 
-    // point de rendez-vous : un campus, dans le second champ
+    // point de rendez-vous : un campus, dans le champ ajoute
+    await toucher(tester, find.text('Ajouter un point de rendez-vous'));
+    expect(find.text('POINT DE RENDEZ-VOUS 1'), findsOneWidget);
     await toucher(tester, find.byType(TextField).at(1));
     await toucher(tester, find.text('Campus Montaury'));
     expect(find.byType(ChampAdresse), findsNWidgets(2));
@@ -348,6 +350,37 @@ void main() {
         'longitude_point': -1.51,
       },
     ]);
+  });
+
+  testWidgets('point de rendez-vous ajouté puis vide ou retiré', (tester) async {
+    await ouvrir(tester, creerVm());
+    await choisirCampus(tester, 'Campus Nive');
+
+    // un point ajoute mais pas rempli bloque l'etape
+    await toucher(tester, find.text('Ajouter un point de rendez-vous'));
+    await toucher(tester, find.text('Définir ce départ'));
+    expect(
+      find.text(
+        'Choisissez une adresse dans les suggestions ou retirez ce point.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Étape 1/5'), findsOneWidget);
+
+    // retire, on peut passer a la destination
+    await toucher(tester, find.byTooltip('Retirer le point de rendez-vous 1'));
+    expect(find.byType(ChampAdresse), findsOneWidget);
+    await toucher(tester, find.text('Définir ce départ'));
+    expect(find.text('Étape 2/5'), findsOneWidget);
+  });
+
+  testWidgets('pas plus de 5 points de rendez-vous', (tester) async {
+    await ouvrir(tester, creerVm());
+    for (var i = 0; i < PublierTrajetViewModel.pointsMax; i++) {
+      await toucher(tester, find.text('Ajouter un point de rendez-vous'));
+    }
+    expect(find.byType(ChampAdresse), findsNWidgets(6));
+    expect(find.text('Ajouter un point de rendez-vous'), findsNothing);
   });
 
   testWidgets('créneau déjà pris : publication refusée (A5)', (tester) async {

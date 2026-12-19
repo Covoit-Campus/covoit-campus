@@ -259,14 +259,15 @@ class _CartePassager extends StatelessWidget {
         : '${passager.prenom} ${nom[0].toUpperCase()}.';
   }
 
-  /// « RDV : Gare de Biarritz · 08:10 » ou « RDV : au départ ».
+  /// Où monte le passager : « Monte à Gare de Biarritz · 08:10 » (point de
+  /// rendez-vous choisi en réservant) ou « Monte au départ ».
   String get _rendezVous {
     final point = passager.point;
-    if (point == null) return 'RDV : au départ';
+    if (point == null) return 'Monte au départ';
     final heure = point.heurePassage;
     return heure == null
-        ? 'RDV : ${point.adresse}'
-        : 'RDV : ${point.adresse} · ${_heure(heure)}';
+        ? 'Monte à ${point.adresse}'
+        : 'Monte à ${point.adresse} · ${_heure(heure)}';
   }
 
   @override

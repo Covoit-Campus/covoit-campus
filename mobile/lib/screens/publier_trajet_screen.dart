@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/adresse.dart';
+import '../models/itineraire.dart';
 import '../models/vehicule.dart';
 import '../router/app_router.dart';
 import '../theme/app_colors.dart';
@@ -12,6 +13,7 @@ import '../view_models/publier_trajet_view_model.dart';
 import '../widgets/carte_trajet.dart';
 import '../widgets/champ_adresse.dart';
 import '../widgets/formulaire.dart';
+import 'detail_trajet_screen.dart' show heureMinute;
 import 'mes_trajets_screen.dart';
 
 /// Publier un trajet (US08, TS24), ouvert par l'onglet « Publier ».
@@ -349,7 +351,7 @@ class _EtapeAdresse extends StatelessWidget {
   final ValueChanged<Adresse?> onChoisir;
   final String bouton;
 
-  /// Étape 1 : champ du point de rendez-vous facultatif.
+  /// Étape 1 : points de rendez-vous facultatifs, sous le départ.
   final bool avecPoint;
 
   @override
@@ -364,16 +366,74 @@ class _EtapeAdresse extends StatelessWidget {
           onChanged: onChoisir,
         ),
         if (avecPoint) ...[
-          const SizedBox(height: 20),
-          ChampAdresse(
-            libelle: 'Point de rendez-vous (facultatif)',
-            initiale: vm.point,
-            erreur: vm.erreur(PublierTrajetViewModel.champPoint),
-            onChanged: vm.choisirPoint,
-          ),
+          const SizedBox(height: 24),
+          const _PointsRendezVous(),
         ],
       ],
       bas: [FilledButton(onPressed: vm.valider, child: Text(bouton))],
+    );
+  }
+}
+
+/// Points de rendez-vous (facultatifs) : des endroits sur la route du
+/// conducteur où des passagers peuvent monter, en plus du départ.
+class _PointsRendezVous extends StatelessWidget {
+  const _PointsRendezVous();
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<PublierTrajetViewModel>();
+    final points = vm.points;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const LibelleChamp('Points de rendez-vous (facultatif)'),
+        const Text(
+          'Des endroits sur votre route où des passagers peuvent monter, en '
+          'plus du départ. Chaque passager choisit le sien en réservant.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 8),
+        for (final (i, point) in points.indexed)
+          Padding(
+            // chaque point garde son champ quand un autre est retire
+            key: ObjectKey(point),
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: ChampAdresse(
+                    libelle: 'Point de rendez-vous ${i + 1}',
+                    initiale: point.adresse,
+                    erreur: vm.erreur(PublierTrajetViewModel.champPoint(i)),
+                    onChanged: (adresse) => vm.changerPoint(point, adresse),
+                  ),
+                ),
+                Padding(
+                  // aligne sur le champ, sous son libelle
+                  padding: const EdgeInsets.only(top: 22),
+                  child: IconButton(
+                    tooltip: 'Retirer le point de rendez-vous ${i + 1}',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => vm.retirerPoint(point),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        _TexteErreur(vm.erreur(PublierTrajetViewModel.champPoints)),
+        if (vm.peutAjouterPoint)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: vm.ajouterPoint,
+              icon: const Icon(Icons.add),
+              label: const Text('Ajouter un point de rendez-vous'),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -950,7 +1010,7 @@ class _EtapeVerification extends StatelessWidget {
         CarteTrajet(
           depart: vm.depart!.position,
           arrivee: vm.arrivee!.position,
-          pointsRendezVous: [?vm.point?.position],
+          pointsRendezVous: [for (final a in vm.adressesPoints) a.position],
           trace: itineraire.trace,
           hauteur: 260,
           avecFondDeCarte: avecFondDeCarte,
@@ -968,11 +1028,13 @@ class _EtapeVerification extends StatelessWidget {
                   couleur: AppColors.primary,
                   texte: '${vm.depart!.titre} (départ)',
                 ),
-                if (vm.point != null)
+                for (final (i, point) in vm.adressesPoints.indexed)
                   _AdresseLocalisee(
                     icone: Icons.place_outlined,
                     couleur: AppColors.primary,
-                    texte: '${vm.point!.titre} (rendez-vous)',
+                    texte:
+                        '${point.titre} (point de rendez-vous '
+                        '${i + 1})',
                   ),
                 _AdresseLocalisee(
                   // même épingle que l'arrivée sur la carte
@@ -992,7 +1054,7 @@ class _EtapeVerification extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          vm.point == null
+          vm.adressesPoints.isEmpty
               ? "Les adresses de départ et d'arrivée ont été localisées sur "
                     'la carte.'
               : "Les adresses de départ, de rendez-vous et d'arrivée ont été "
@@ -1078,7 +1140,7 @@ class _Recapitulatif extends StatelessWidget {
         CarteTrajet(
           depart: vm.depart!.position,
           arrivee: vm.arrivee!.position,
-          pointsRendezVous: [?vm.point?.position],
+          pointsRendezVous: [for (final a in vm.adressesPoints) a.position],
           trace: itineraire.trace,
           hauteur: 160,
           interactive: false,
@@ -1118,9 +1180,9 @@ class _Recapitulatif extends StatelessWidget {
                   ],
                 ),
                 _Info(
-                  libelle: 'Point de rendez-vous',
-                  valeur: vm.point?.titre ?? 'Aucun',
-                  erreur: vm.erreur(PublierTrajetViewModel.champPoint),
+                  libelle: 'Points de rendez-vous',
+                  valeur: _textePoints(vm, itineraire),
+                  erreur: _erreurPoints(vm),
                 ),
                 _Info(
                   libelle: 'Véhicule',
@@ -1276,6 +1338,34 @@ class _Info extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Une ligne par point, avec l'heure de passage estimée :
+/// « 1. Gare de Bayonne · 07:50 ». « Aucun » si les passagers montent tous
+/// au départ.
+String _textePoints(PublierTrajetViewModel vm, Itineraire itineraire) {
+  final points = vm.adressesPoints;
+  if (points.isEmpty) return 'Aucun, les passagers montent au départ';
+  final depart = vm.dateHeureDepart!;
+  final passages = itineraire.pointsRendezVous;
+  String heure(int i) => heureMinute(
+    depart.add(Duration(minutes: passages[i].minutesDepuisDepart)),
+  );
+  return [
+    for (final (i, point) in points.indexed)
+      i < passages.length
+          ? '${i + 1}. ${point.titre} · ${heure(i)}'
+          : '${i + 1}. ${point.titre}',
+  ].join('\n');
+}
+
+/// Première erreur renvoyée par l'API sur un des points.
+String? _erreurPoints(PublierTrajetViewModel vm) {
+  for (var i = 0; i < vm.adressesPoints.length; i++) {
+    final erreur = vm.erreur(PublierTrajetViewModel.champPoint(i));
+    if (erreur != null) return erreur;
+  }
+  return vm.erreur(PublierTrajetViewModel.champPoints);
 }
 
 /// Maquette 30 : confirmation, puis la liste de ses trajets (maquette 32).

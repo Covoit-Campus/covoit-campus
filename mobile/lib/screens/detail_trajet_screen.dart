@@ -268,7 +268,9 @@ class _LignePassager extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = passager.photoUrl;
     final point = passager.point;
-    final rdv = point == null ? 'monte au départ' : 'RDV ${point.adresse}';
+    final rdv = point == null
+        ? 'monte au départ'
+        : 'monte à ${point.adresse}';
     // « Sophie G. » comme sur la maquette
     final nom = passager.nom.isEmpty
         ? passager.prenom
@@ -515,7 +517,7 @@ class _CarteHoraires extends StatelessWidget {
       for (final point in trajet.pointsRendezVous)
         _Etape(
           heure: point.heurePassage,
-          titre: 'Rendez-vous ${point.ordre}',
+          titre: 'Point de rendez-vous ${point.ordre}',
           detail: point.adresse,
         ),
       _Etape(
@@ -550,6 +552,16 @@ class _CarteHoraires extends StatelessWidget {
                 etape: etape,
                 premiere: i == 0,
                 derniere: i == etapes.length - 1,
+              ),
+            // le passager comprend qu'il peut monter ailleurs qu'au depart
+            if (trajet.pointsRendezVous.isNotEmpty && !trajet.estConducteur)
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text(
+                  "Vous pouvez monter au départ ou à l'un des points de "
+                  'rendez-vous : vous le choisirez en réservant.',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
               ),
             const Divider(height: 24),
             _LigneIcone(

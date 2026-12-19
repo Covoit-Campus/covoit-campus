@@ -102,10 +102,10 @@ void main() {
 
     expect(find.text('Passagers confirmés (2)'), findsOneWidget);
     expect(find.text('Léa D.'), findsOneWidget);
-    expect(find.text('RDV : Gare de Biarritz · 08:10'), findsOneWidget);
+    expect(find.text('Monte à Gare de Biarritz · 08:10'), findsOneWidget);
     expect(find.text('2 places'), findsOneWidget);
     expect(find.text('Tom M.'), findsOneWidget);
-    expect(find.text('RDV : au départ'), findsOneWidget);
+    expect(find.text('Monte au départ'), findsOneWidget);
     expect(find.text('1 place'), findsOneWidget);
     expect(find.text('TM'), findsOneWidget);
     // A2 : pas de bouton de contact avant la messagerie (V2)
