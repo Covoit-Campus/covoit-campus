@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -21,6 +22,7 @@ import '../screens/navigation_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/parametres_screen.dart';
 import '../screens/profil_screen.dart';
+import '../screens/publier_trajet_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/supprimer_compte_screen.dart';
 import '../screens/vehicule_screen.dart';
@@ -38,6 +40,7 @@ import '../view_models/modifier_profil_view_model.dart';
 import '../view_models/modifier_trajet_view_model.dart';
 import '../view_models/onboarding_view_model.dart';
 import '../view_models/profil_view_model.dart';
+import '../view_models/publier_trajet_view_model.dart';
 import '../view_models/vehicule_view_model.dart';
 
 /// Chemins de l'application.
@@ -49,6 +52,11 @@ abstract final class AppRoutes {
   /// Onglets de la barre de navigation, avec [home] et [profil].
   static const publier = '/publier';
   static const trajets = '/trajets';
+
+  /// Mes trajets juste après une publication (TS24) : la liste est
+  /// rechargée et un message confirme la publication.
+  static String trajetsApresPublication(int idTrajet) =>
+      '$trajets?publie=$idTrajet';
 
   /// Détail d'un trajet (US15, TS34), ouvert depuis « Mes trajets ».
   static const trajet = '/trajets/:id';
@@ -192,16 +200,38 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
               builder: (context, state) => const HomeScreen(),
             ),
           ),
-          onglet(aVenir(AppRoutes.publier, 'Publier un trajet', 'à planifier')),
           onglet(
-            // Mes trajets (TS26) : la liste est chargée à l'ouverture.
+            // Publier un trajet (TS24) : véhicules chargés à l'ouverture.
+            GoRoute(
+              path: AppRoutes.publier,
+              builder: (context, state) {
+                final client = context.read<ApiClient>();
+                return ChangeNotifierProvider(
+                  create: (context) => PublierTrajetViewModel(
+                    profils: ProfilService(client),
+                    itineraires: ItineraireService(client),
+                    trajets: TrajetService(client),
+                  )..charger(),
+                  child: const PublierTrajetScreen(),
+                );
+              },
+            ),
+          ),
+          onglet(
+            // Mes trajets (TS26) : la liste est chargée à l'ouverture, et
+            // rechargée après chaque publication (adresse différente).
             GoRoute(
               path: AppRoutes.trajets,
               builder: (context, state) => ChangeNotifierProvider(
+                key: ValueKey(state.uri.toString()),
                 create: (context) => MesTrajetsViewModel(
                   TrajetService(context.read<ApiClient>()),
                 )..charger(),
-                child: const MesTrajetsScreen(),
+                child: MesTrajetsScreen(
+                  vientDePublier: state.uri.queryParameters.containsKey(
+                    'publie',
+                  ),
+                ),
               ),
             ),
           ),

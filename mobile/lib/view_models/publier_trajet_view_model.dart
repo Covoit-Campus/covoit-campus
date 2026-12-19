@@ -1,0 +1,437 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/adresse.dart';
+import '../models/itineraire.dart';
+import '../models/profil.dart';
+import '../models/vehicule.dart';
+import '../services/api_client.dart';
+import '../services/itineraire_service.dart';
+import '../services/profil_service.dart';
+import '../services/trajet_service.dart';
+
+/// Étapes de la publication (maquettes 23 à 30), dans l'ordre.
+enum EtapePublication {
+  depart,
+  destination,
+  date,
+  heure,
+  places,
+  verification,
+  recapitulatif,
+  publie,
+}
+
+enum ChargementPublication { chargement, erreur, pret }
+
+/// Heure de départ choisie (sans dépendre de Flutter Material).
+typedef Heure = ({int heure, int minute});
+
+/// Publication d'un trajet (US08, scénario 3.5.8, TS24).
+///
+/// Les champs sont vérifiés étape par étape dans l'application, puis le
+/// serveur vérifie tout à nouveau à l'envoi (422 sous chaque ligne du
+/// récapitulatif, 409 pour un créneau déjà pris ou 4 trajets le même jour).
+class PublierTrajetViewModel extends ChangeNotifier {
+  PublierTrajetViewModel({
+    required this._profils,
+    required this._itineraires,
+    required this._trajets,
+    DateTime Function()? horloge,
+  }) : _horloge = horloge ?? DateTime.now;
+
+  final ProfilService _profils;
+  final ItineraireService _itineraires;
+  final TrajetService _trajets;
+  final DateTime Function() _horloge;
+
+  /// Heures de début de cours proposées (maquette 26).
+  static const heuresFrequentes = <Heure>[
+    (heure: 7, minute: 45),
+    (heure: 8, minute: 0),
+    (heure: 8, minute: 30),
+    (heure: 13, minute: 45),
+    (heure: 14, minute: 0),
+    (heure: 17, minute: 15),
+  ];
+
+  /// Places proposées par défaut, si le véhicule en a assez (maquette 27).
+  static const placesParDefaut = 3;
+
+  /// Places d'un véhicule dont le nombre n'est pas renseigné (conducteur
+  /// compris).
+  static const placesVehiculeParDefaut = 5;
+
+  /// Champs du récapitulatif, où s'affichent les erreurs du serveur.
+  static const champDepart = 'depart';
+  static const champPoint = 'point';
+  static const champArrivee = 'arrivee';
+  static const champDate = 'date_heure_depart';
+  static const champVehicule = 'vehicule';
+  static const champPlaces = 'places';
+
+  ChargementPublication _chargement = ChargementPublication.chargement;
+  String? _erreurChargement;
+  List<Vehicule> _vehicules = const [];
+
+  EtapePublication _etape = EtapePublication.depart;
+  Adresse? _depart;
+  Adresse? _point;
+  Adresse? _arrivee;
+  int _formulaire = 0;
+  late DateTime _date = _aujourdHui;
+  Heure? _heure;
+  Vehicule? _vehicule;
+  int _places = placesParDefaut;
+
+  Itineraire? _itineraire;
+  bool _calculEnCours = false;
+  String? _erreurCalcul;
+
+  bool _envoiEnCours = false;
+  Map<String, String> _erreurs = {};
+  String? _refus;
+  String? _erreurGenerale;
+  int? _idTrajetPublie;
+
+  ChargementPublication get chargement => _chargement;
+  String? get erreurChargement => _erreurChargement;
+  List<Vehicule> get vehicules => _vehicules;
+  bool get estConducteur => _vehicules.isNotEmpty;
+
+  EtapePublication get etape => _etape;
+  Adresse? get depart => _depart;
+  Adresse? get point => _point;
+  Adresse? get arrivee => _arrivee;
+
+  /// Change à chaque formulaire vidé : les champs d'adresse repartent à zéro.
+  int get formulaire => _formulaire;
+  DateTime get date => _date;
+  Heure? get heure => _heure;
+  Vehicule? get vehicule => _vehicule;
+  int get places => _places;
+  Itineraire? get itineraire => _itineraire;
+  bool get calculEnCours => _calculEnCours;
+  String? get erreurCalcul => _erreurCalcul;
+  bool get envoiEnCours => _envoiEnCours;
+
+  /// A5 : publication refusée (créneau pris ou 4 trajets le même jour).
+  String? get refus => _refus;
+  String? get erreurGenerale => _erreurGenerale;
+  int? get idTrajetPublie => _idTrajetPublie;
+
+  /// Message à afficher sous un champ (null si aucun).
+  String? erreur(String champ) => _erreurs[champ];
+
+  /// Numéro de l'étape du formulaire (1 à 5), null après.
+  int? get numeroEtape => _etape.index < EtapePublication.verification.index
+      ? _etape.index + 1
+      : null;
+
+  static const nombreEtapes = 5;
+
+  DateTime get _aujourdHui {
+    final maintenant = _horloge();
+    return DateTime(maintenant.year, maintenant.month, maintenant.day);
+  }
+
+  DateTime get premierJour => _aujourdHui;
+
+  /// On peut publier jusqu'à 3 mois à l'avance dans le calendrier.
+  DateTime get dernierJour =>
+      DateTime(_aujourdHui.year, _aujourdHui.month + 3, _aujourdHui.day);
+
+  /// Date et heure de départ, heure locale du téléphone.
+  DateTime? get dateHeureDepart {
+    final h = _heure;
+    if (h == null) return null;
+    return DateTime(_date.year, _date.month, _date.day, h.heure, h.minute);
+  }
+
+  /// Places proposées au plus : celles du véhicule moins le conducteur.
+  int get placesMax {
+    final total = _vehicule?.nbPlaces ?? placesVehiculeParDefaut;
+    return total - 1 < 1 ? 1 : total - 1;
+  }
+
+  /// Vrai si l'utilisateur a commencé à remplir le formulaire (A3).
+  bool get aUneSaisie =>
+      _depart != null || _point != null || _arrivee != null || _heure != null;
+
+  /// Charge les véhicules du membre.
+  Future<void> charger() async {
+    _chargement = ChargementPublication.chargement;
+    _erreurChargement = null;
+    notifyListeners();
+
+    try {
+      final Profil profil = await _profils.fetchMe();
+      _vehicules = List.unmodifiable(profil.vehicules);
+      // garde le véhicule choisi s'il existe encore (ex. retour de
+      // « Devenir conducteur »)
+      final plaque = _vehicule?.plaqueImmatriculation;
+      _choisirVehicule(
+        _vehicules
+                .where((v) => v.plaqueImmatriculation == plaque)
+                .firstOrNull ??
+            _vehicules.firstOrNull,
+      );
+      _chargement = ChargementPublication.pret;
+    } on ApiException catch (e) {
+      _erreurChargement = e.message;
+      _chargement = ChargementPublication.erreur;
+    } catch (_) {
+      _erreurChargement = 'Réponse inattendue du serveur.';
+      _chargement = ChargementPublication.erreur;
+    }
+    notifyListeners();
+  }
+
+  /// Reçoit null quand l'utilisateur modifie le texte du champ.
+  void choisirDepart(Adresse? adresse) =>
+      _changer(champDepart, () => _depart = adresse);
+
+  void choisirPoint(Adresse? adresse) =>
+      _changer(champPoint, () => _point = adresse);
+
+  void choisirArrivee(Adresse? adresse) =>
+      _changer(champArrivee, () => _arrivee = adresse);
+
+  void choisirDate(DateTime jour) => _changer(
+    champDate,
+    () => _date = DateTime(jour.year, jour.month, jour.day),
+  );
+
+  void choisirHeure(Heure heure) => _changer(champDate, () => _heure = heure);
+
+  void choisirVehicule(Vehicule vehicule) =>
+      _changer(champVehicule, () => _choisirVehicule(vehicule));
+
+  void _choisirVehicule(Vehicule? vehicule) {
+    _vehicule = vehicule;
+    _places = _places.clamp(1, placesMax);
+    if (_places < placesParDefaut && placesMax >= placesParDefaut) {
+      _places = placesParDefaut;
+    }
+  }
+
+  void ajouterPlace() =>
+      _changer(champPlaces, () => _places = (_places + 1).clamp(1, placesMax));
+
+  void retirerPlace() =>
+      _changer(champPlaces, () => _places = (_places - 1).clamp(1, placesMax));
+
+  void _changer(String champ, VoidCallback affecter) {
+    affecter();
+    _erreurs.remove(champ);
+    // une donnée change : l'itinéraire et le refus éventuel ne valent plus
+    _itineraire = null;
+    _refus = null;
+    _erreurGenerale = null;
+    notifyListeners();
+  }
+
+  /// Bouton du bas de chaque étape : vérifie l'étape puis passe à la suivante.
+  void valider() {
+    final erreur = switch (_etape) {
+      EtapePublication.depart =>
+        _depart == null
+            ? (champDepart, 'Choisissez une adresse de départ.')
+            : null,
+      EtapePublication.destination => _verifierDestination(),
+      EtapePublication.date => null,
+      EtapePublication.heure => _verifierHeure(),
+      EtapePublication.places =>
+        _vehicule == null
+            ? (champVehicule, 'Choisissez un de vos véhicules.')
+            : null,
+      _ => null,
+    };
+
+    if (erreur != null) {
+      _erreurs[erreur.$1] = erreur.$2;
+      notifyListeners();
+      return;
+    }
+
+    _etape = EtapePublication.values[_etape.index + 1];
+    notifyListeners();
+    if (_etape == EtapePublication.verification) calculer();
+  }
+
+  (String, String)? _verifierDestination() {
+    final arrivee = _arrivee;
+    if (arrivee == null) {
+      return (champArrivee, 'Choisissez une adresse de destination.');
+    }
+    final depart = _depart;
+    if (depart != null &&
+        arrivee.latitude == depart.latitude &&
+        arrivee.longitude == depart.longitude) {
+      return (champArrivee, "L'arrivée doit être différente du départ.");
+    }
+    return null;
+  }
+
+  /// A1 : pas de date ni d'heure déjà passées.
+  (String, String)? _verifierHeure() {
+    final depart = dateHeureDepart;
+    if (depart == null) return (champDate, 'Choisissez une heure de départ.');
+    if (!depart.isAfter(_horloge())) {
+      return (champDate, "L'heure de départ est déjà passée.");
+    }
+    return null;
+  }
+
+  /// Retour à l'étape précédente (flèche ou bouton retour du téléphone).
+  /// Renvoie false sur la première étape et après la publication.
+  bool retour() {
+    if (_etape == EtapePublication.depart ||
+        _etape == EtapePublication.publie) {
+      return false;
+    }
+    _etape = EtapePublication.values[_etape.index - 1];
+    // la vérification se refait toute seule : on revient avant elle
+    if (_etape == EtapePublication.verification) {
+      _etape = EtapePublication.places;
+    }
+    _refus = null;
+    _erreurGenerale = null;
+    notifyListeners();
+    return true;
+  }
+
+  /// A5 : « Modifier l'heure de départ » depuis le refus.
+  void modifierHeure() {
+    _etape = EtapePublication.heure;
+    _refus = null;
+    notifyListeners();
+  }
+
+  /// Aperçu de l'itinéraire avec OSRM (maquette 28), rien n'est enregistré.
+  Future<void> calculer() async {
+    final depart = _depart;
+    final arrivee = _arrivee;
+    if (depart == null || arrivee == null) return;
+
+    _calculEnCours = true;
+    _erreurCalcul = null;
+    _itineraire = null;
+    notifyListeners();
+
+    try {
+      _itineraire = await _itineraires.calculer(
+        depart: depart.position,
+        arrivee: arrivee.position,
+        pointsRendezVous: [?_point?.position],
+        dateHeureDepart: dateHeureDepart,
+      );
+    } on ValidationException catch (e) {
+      // aucune route entre les adresses (clé « itineraire »)
+      _erreurCalcul = e.erreurs['itineraire'] ?? e.message;
+    } on ApiException catch (e) {
+      // 503 : service d'itinéraire indisponible (E1)
+      _erreurCalcul = e.message;
+    } catch (_) {
+      _erreurCalcul = 'Réponse inattendue du serveur.';
+    }
+    _calculEnCours = false;
+    notifyListeners();
+  }
+
+  /// Après la vérification : validation par le conducteur (maquette 29).
+  void voirRecapitulatif() {
+    if (_itineraire == null) return;
+    _etape = EtapePublication.recapitulatif;
+    notifyListeners();
+  }
+
+  /// Envoie le trajet. Renvoie true s'il a été publié.
+  Future<bool> publier() async {
+    final depart = _depart;
+    final arrivee = _arrivee;
+    final dateHeure = dateHeureDepart;
+    final vehicule = _vehicule;
+    if (_envoiEnCours ||
+        depart == null ||
+        arrivee == null ||
+        dateHeure == null ||
+        vehicule == null) {
+      return false;
+    }
+
+    _envoiEnCours = true;
+    _erreurs = {};
+    _refus = null;
+    _erreurGenerale = null;
+    notifyListeners();
+
+    try {
+      _idTrajetPublie = await _trajets.publier(
+        depart: depart,
+        arrivee: arrivee,
+        dateHeureDepart: dateHeure,
+        plaque: vehicule.plaqueImmatriculation,
+        nbPlaces: _places,
+        pointsRendezVous: [?_point],
+      );
+      _etape = EtapePublication.publie;
+      return true;
+    } on ValidationException catch (e) {
+      // 422 : chaque message sous sa ligne du récapitulatif (A2)
+      for (final MapEntry(key: cle, value: message) in e.erreurs.entries) {
+        final champ = _champDe(cle);
+        if (champ == null) {
+          _erreurGenerale ??= message;
+        } else {
+          _erreurs.putIfAbsent(champ, () => message);
+        }
+      }
+      if (_erreurs.isEmpty) _erreurGenerale ??= e.message;
+      return false;
+    } on ApiException catch (e) {
+      if (e.statusCode == 409) {
+        _refus = e.message;
+      } else {
+        _erreurGenerale = e.message;
+      }
+      return false;
+    } finally {
+      _envoiEnCours = false;
+      notifyListeners();
+    }
+  }
+
+  /// Champ du récapitulatif correspondant à une clé d'erreur de l'API.
+  static String? _champDe(String cle) {
+    if (cle.startsWith('points_rendez_vous')) return champPoint;
+    if (cle.endsWith('_depart') && cle != champDate) return champDepart;
+    if (cle.endsWith('_arrivee')) return champArrivee;
+    return switch (cle) {
+      champDate => champDate,
+      'plaque_immatriculation' => champVehicule,
+      'nb_places_passagers_proposees' => champPlaces,
+      _ => null,
+    };
+  }
+
+  /// A3 « Annuler », ou nouveau trajet après une publication : formulaire
+  /// vide, retour à la première étape.
+  void recommencer() {
+    _etape = EtapePublication.depart;
+    _formulaire++;
+    _depart = null;
+    _point = null;
+    _arrivee = null;
+    _date = _aujourdHui;
+    _heure = null;
+    _places = placesParDefaut;
+    _choisirVehicule(_vehicules.firstOrNull);
+    _itineraire = null;
+    _erreurCalcul = null;
+    _erreurs = {};
+    _refus = null;
+    _erreurGenerale = null;
+    _idTrajetPublie = null;
+    notifyListeners();
+  }
+}
