@@ -8,9 +8,11 @@ import 'services/api_client.dart';
 import 'services/auth_service.dart';
 import 'services/onboarding_storage.dart';
 import 'services/token_storage.dart';
+import 'services/trajet_service.dart';
 import 'theme/app_theme.dart';
 import 'view_models/auth_view_model.dart';
 import 'view_models/onboarding_view_model.dart';
+import 'view_models/recherche_trajets_view_model.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -75,6 +77,12 @@ class _CovoitCampusAppState extends State<CovoitCampusApp> {
         ),
         ChangeNotifierProvider<OnboardingViewModel>.value(
           value: widget.onboardingViewModel,
+        ),
+        // Recherche de trajets (TS32) : critères partagés par l'accueil, les
+        // étapes et les résultats.
+        ChangeNotifierProvider<RechercheTrajetsViewModel>(
+          create: (_) =>
+              RechercheTrajetsViewModel(TrajetService(widget.apiClient)),
         ),
       ],
       child: MaterialApp.router(

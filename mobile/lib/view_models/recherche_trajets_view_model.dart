@@ -53,6 +53,11 @@ class RechercheTrajetsViewModel extends ChangeNotifier {
   bool _chargementSuite = false;
   String? _message;
 
+  /// Ouverture depuis l'accueil : étape où l'écran se ferme une fois
+  /// validée, et étape où le retour le ferme.
+  EtapeRecherche? _finEdition;
+  EtapeRecherche? _debutEdition;
+
   EtapeRecherche get etape => _etape;
   Adresse? get depart => _depart;
   Adresse? get arrivee => _arrivee;
@@ -107,6 +112,42 @@ class RechercheTrajetsViewModel extends ChangeNotifier {
   /// Vrai si le visiteur a commencé à remplir le formulaire.
   bool get aUneSaisie => _depart != null || _arrivee != null || _heure != null;
 
+  /// Ouvre la recherche sur [etape]. [seule] : depuis un champ de l'accueil,
+  /// l'écran se ferme une fois l'étape validée (la date continue jusqu'à
+  /// l'heure).
+  void commencer(EtapeRecherche etape, {bool seule = false}) {
+    _etape = etape;
+    _debutEdition = etape;
+    _finEdition = !seule
+        ? null
+        : etape == EtapeRecherche.date
+        ? EtapeRecherche.heure
+        : etape;
+    notifyListeners();
+  }
+
+  /// « Rechercher un trajet » de l'accueil : lance la recherche, ou ouvre la
+  /// première étape incomplète avec son message (A2).
+  void lancer() {
+    _finEdition = null;
+    final manque = _depart == null
+        ? EtapeRecherche.depart
+        : _arrivee == null
+        ? EtapeRecherche.destination
+        : _heure == null
+        ? EtapeRecherche.heure
+        : null;
+    if (manque == null) {
+      // retour depuis les résultats : on revient à l'accueil
+      _debutEdition = EtapeRecherche.resultats;
+      rechercher();
+      return;
+    }
+    _debutEdition = manque;
+    _etape = manque;
+    valider();
+  }
+
   void choisirDepart(Adresse? adresse) =>
       _changer(champDepart, () => _depart = adresse);
 
@@ -136,8 +177,9 @@ class RechercheTrajetsViewModel extends ChangeNotifier {
   }
 
   /// Bouton de chaque étape : vérifie l'étape puis passe à la suivante.
-  /// Après l'heure, lance la recherche.
-  void valider() {
+  /// Après l'heure, lance la recherche. Renvoie true quand l'écran doit se
+  /// fermer (étape ouverte seule depuis l'accueil).
+  bool valider() {
     final erreur = switch (_etape) {
       EtapeRecherche.depart =>
         _depart == null
@@ -151,16 +193,22 @@ class RechercheTrajetsViewModel extends ChangeNotifier {
     if (erreur != null) {
       _erreurs[erreur.$1] = erreur.$2;
       notifyListeners();
-      return;
+      return false;
+    }
+    if (_etape == _finEdition) {
+      _finEdition = null;
+      notifyListeners();
+      return true;
     }
     if (_etape == EtapeRecherche.heure) {
       rechercher();
-      return;
+      return false;
     }
     if (_etape != EtapeRecherche.resultats) {
       _etape = EtapeRecherche.values[_etape.index + 1];
       notifyListeners();
     }
+    return false;
   }
 
   (String, String)? _verifierDestination() {
@@ -295,13 +343,19 @@ class RechercheTrajetsViewModel extends ChangeNotifier {
   /// « Modifier ma recherche » (A1) : retour aux critères, gardés tels quels.
   void modifierRecherche() {
     _etape = EtapeRecherche.depart;
+    _debutEdition = EtapeRecherche.depart;
+    _finEdition = null;
     notifyListeners();
   }
 
   /// Étape précédente (flèche ou bouton retour du téléphone). Renvoie false
-  /// sur la première étape : l'écran se ferme.
+  /// sur la première étape, ou sur celle ouverte depuis l'accueil : l'écran
+  /// se ferme.
   bool retour() {
-    if (_etape == EtapeRecherche.depart) return false;
+    if (_etape == EtapeRecherche.depart || _etape == _debutEdition) {
+      _finEdition = null;
+      return false;
+    }
     _etape = EtapeRecherche.values[_etape.index - 1];
     notifyListeners();
     return true;
