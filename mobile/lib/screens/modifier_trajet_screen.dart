@@ -6,6 +6,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_messages.dart';
 import '../theme/app_theme.dart';
 import '../view_models/modifier_trajet_view_model.dart';
+import '../view_models/publier_trajet_view_model.dart'
+    show PublierTrajetViewModel;
 import '../widgets/carte_trajet.dart';
 import '../widgets/champ_adresse.dart';
 import '../widgets/formulaire.dart';
@@ -312,14 +314,16 @@ class _PointsRendezVous extends StatelessWidget {
               ),
             ],
           ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: vm.envoiEnCours ? null : vm.ajouterPoint,
-            icon: const Icon(Icons.add),
-            label: const Text('Ajouter un point de rendez-vous'),
+        // meme limite que l'API et que la publication
+        if (points.length < PublierTrajetViewModel.pointsMax)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: vm.envoiEnCours ? null : vm.ajouterPoint,
+              icon: const Icon(Icons.add),
+              label: const Text('Ajouter un point de rendez-vous'),
+            ),
           ),
-        ),
       ],
     );
   }

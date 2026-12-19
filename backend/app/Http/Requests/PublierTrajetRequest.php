@@ -57,7 +57,8 @@ class PublierTrajetRequest extends FormRequest
             'plaque_immatriculation' => ['required', 'string', $this->voitureDuConducteur()],
             'nb_places_passagers_proposees' => ['required', 'integer', 'min:1', $this->placesDeLaVoiture()],
 
-            'points_rendez_vous' => ['sometimes', 'array'],
+            // meme limite que l'apercu de l'itineraire
+            'points_rendez_vous' => ['sometimes', 'array', 'max:'.CalculerItineraireRequest::POINTS_MAX],
             'points_rendez_vous.*.adresse_point' => ['required', 'string', 'max:255'],
             'points_rendez_vous.*.latitude_point' => ['required', 'numeric', 'between:-90,90'],
             'points_rendez_vous.*.longitude_point' => ['required', 'numeric', 'between:-180,180'],
@@ -134,6 +135,7 @@ class PublierTrajetRequest extends FormRequest
             'nb_places_passagers_proposees.integer' => 'Le nombre de places doit être un nombre entier.',
             'nb_places_passagers_proposees.min' => 'Proposez au moins une place.',
             'points_rendez_vous.array' => 'Les points de rendez-vous sont invalides.',
+            'points_rendez_vous.max' => 'Un trajet compte au maximum '.CalculerItineraireRequest::POINTS_MAX.' points de rendez-vous.',
             'points_rendez_vous.*.adresse_point.required' => "L'adresse du point de rendez-vous est obligatoire.",
             'points_rendez_vous.*.latitude_point.required' => 'Choisissez le point de rendez-vous dans les suggestions.',
             'points_rendez_vous.*.longitude_point.required' => 'Choisissez le point de rendez-vous dans les suggestions.',

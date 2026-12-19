@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/adresse.dart';
+import '../models/itineraire.dart';
 import '../models/vehicule.dart';
 import '../router/app_router.dart';
 import '../theme/app_colors.dart';
@@ -12,6 +13,7 @@ import '../view_models/publier_trajet_view_model.dart';
 import '../widgets/carte_trajet.dart';
 import '../widgets/champ_adresse.dart';
 import '../widgets/formulaire.dart';
+import 'detail_trajet_screen.dart' show heureMinute;
 import 'mes_trajets_screen.dart';
 
 /// Publier un trajet (US08, TS24), ouvert par l'onglet « Publier ».
@@ -63,11 +65,20 @@ class PublierTrajetScreen extends StatelessWidget {
         appBar: etape == EtapePublication.publie
             ? null
             : AppBar(
+                // bouton rond comme sur les pages de recherche
                 leading: avecRetour
                     ? IconButton(
-                        icon: const Icon(Icons.arrow_back),
                         tooltip: 'Étape précédente',
                         onPressed: vm.retour,
+                        icon: const CircleAvatar(
+                          radius: 16,
+                          backgroundColor: AppColors.background,
+                          child: Icon(
+                            Icons.chevron_left,
+                            size: 22,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
                       )
                     : null,
                 automaticallyImplyLeading: false,
@@ -135,8 +146,8 @@ class _Titre extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final titre = switch (etape) {
-      EtapePublication.depart ||
-      EtapePublication.destination => 'Créer un trajet',
+      EtapePublication.depart => 'Départ',
+      EtapePublication.destination => 'Destination',
       EtapePublication.date => 'Date',
       EtapePublication.heure => 'Heure',
       EtapePublication.places => 'Passagers',
@@ -161,15 +172,39 @@ class _Titre extends StatelessWidget {
   }
 }
 
-/// Contenu qui défile, avec le bouton principal toujours visible en bas.
+/// Contenu qui défile, avec le bouton principal en bas de l'écran.
+///
+/// [basSousLeContenu] : bouton juste sous le contenu, comme sur les
+/// maquettes date, heure et passagers (pages de recherche).
 class _Page extends StatelessWidget {
-  const _Page({required this.enfants, required this.bas});
+  const _Page({
+    required this.enfants,
+    required this.bas,
+    this.basSousLeContenu = false,
+  });
 
   final List<Widget> enfants;
   final List<Widget> bas;
+  final bool basSousLeContenu;
 
   @override
   Widget build(BuildContext context) {
+    if (basSousLeContenu) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ...enfants,
+            const SizedBox(height: 24),
+            for (final (i, bouton) in bas.indexed) ...[
+              if (i > 0) const SizedBox(height: 12),
+              bouton,
+            ],
+          ],
+        ),
+      );
+    }
     return Column(
       children: [
         Expanded(
@@ -316,7 +351,7 @@ class _EtapeAdresse extends StatelessWidget {
   final ValueChanged<Adresse?> onChoisir;
   final String bouton;
 
-  /// Étape 1 : champ du point de rendez-vous facultatif.
+  /// Étape 1 : points de rendez-vous facultatifs, sous le départ.
   final bool avecPoint;
 
   @override
@@ -331,16 +366,74 @@ class _EtapeAdresse extends StatelessWidget {
           onChanged: onChoisir,
         ),
         if (avecPoint) ...[
-          const SizedBox(height: 20),
-          ChampAdresse(
-            libelle: 'Point de rendez-vous (facultatif)',
-            initiale: vm.point,
-            erreur: vm.erreur(PublierTrajetViewModel.champPoint),
-            onChanged: vm.choisirPoint,
-          ),
+          const SizedBox(height: 24),
+          const _PointsRendezVous(),
         ],
       ],
       bas: [FilledButton(onPressed: vm.valider, child: Text(bouton))],
+    );
+  }
+}
+
+/// Points de rendez-vous (facultatifs) : des endroits sur la route du
+/// conducteur où des passagers peuvent monter, en plus du départ.
+class _PointsRendezVous extends StatelessWidget {
+  const _PointsRendezVous();
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<PublierTrajetViewModel>();
+    final points = vm.points;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const LibelleChamp('Points de rendez-vous (facultatif)'),
+        const Text(
+          'Des endroits sur votre route où des passagers peuvent monter, en '
+          'plus du départ. Chaque passager choisit le sien en réservant.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 8),
+        for (final (i, point) in points.indexed)
+          Padding(
+            // chaque point garde son champ quand un autre est retire
+            key: ObjectKey(point),
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: ChampAdresse(
+                    libelle: 'Point de rendez-vous ${i + 1}',
+                    initiale: point.adresse,
+                    erreur: vm.erreur(PublierTrajetViewModel.champPoint(i)),
+                    onChanged: (adresse) => vm.changerPoint(point, adresse),
+                  ),
+                ),
+                Padding(
+                  // aligne sur le champ, sous son libelle
+                  padding: const EdgeInsets.only(top: 22),
+                  child: IconButton(
+                    tooltip: 'Retirer le point de rendez-vous ${i + 1}',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => vm.retirerPoint(point),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        _TexteErreur(vm.erreur(PublierTrajetViewModel.champPoints)),
+        if (vm.peutAjouterPoint)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: vm.ajouterPoint,
+              icon: const Icon(Icons.add),
+              label: const Text('Ajouter un point de rendez-vous'),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -361,6 +454,7 @@ class _EtapeDate extends StatelessWidget {
           onChoisir: vm.choisirDate,
         ),
       ],
+      basSousLeContenu: true,
       bas: [
         FilledButton(
           onPressed: vm.valider,
@@ -561,102 +655,286 @@ class _EtapeHeure extends StatefulWidget {
 
 class _EtapeHeureState extends State<_EtapeHeure> {
   late bool _autre = () {
-    final heure = context.read<PublierTrajetViewModel>().heure;
-    return heure != null &&
-        !PublierTrajetViewModel.heuresFrequentes.contains(heure);
+    final vm = context.read<PublierTrajetViewModel>();
+    final heure = vm.heure;
+    return vm.heuresFrequentes.isEmpty ||
+        (heure != null && !vm.heuresFrequentes.contains(heure));
   }();
+
+  @override
+  void initState() {
+    super.initState();
+    // hors campus, pas d'heures proposees : la liste s'ouvre sur 08:00
+    final vm = context.read<PublierTrajetViewModel>();
+    if (vm.heuresFrequentes.isEmpty && vm.heure == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) vm.choisirHeure((heure: 8, minute: 0));
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<PublierTrajetViewModel>();
     final heure = vm.heure;
+    final titreSection = Theme.of(context).textTheme.titleSmall
+        ?.copyWith(fontWeight: FontWeight.w600);
+    final (question, proposees) = switch (vm.modeHeure) {
+      ModeHeure.arriveeCampus => (
+        'À quelle heure voulez-vous arriver au campus ?',
+        'Heures de début de cours',
+      ),
+      ModeHeure.departCampus => (
+        'À quelle heure partez-vous du campus ?',
+        'Heures de fin de cours',
+      ),
+      ModeHeure.depart => ('À quelle heure partez-vous ?', null),
+    };
 
     return _Page(
       enfants: [
         Text(
-          'Heures de cours fréquentes',
-          style: Theme.of(context).textTheme.titleSmall
-              ?.copyWith(fontWeight: FontWeight.w600),
+          question,
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 2.4,
-          children: [
-            for (final h in PublierTrajetViewModel.heuresFrequentes)
-              _Choix(
-                texte: _texteHeure(h),
-                choisi: !_autre && h == heure,
-                onTap: () {
-                  setState(() => _autre = false);
-                  vm.choisirHeure(h);
-                },
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 44,
-          child: _Choix(
-            texte: 'Autre heure…',
-            choisi: _autre,
-            onTap: () {
-              setState(() => _autre = true);
-              vm.choisirHeure(heure ?? (heure: 9, minute: 0));
+        const SizedBox(height: 16),
+        if (proposees != null) ...[
+          Text(proposees, style: titreSection),
+          const SizedBox(height: 12),
+          _HeuresProposees(
+            heures: vm.heuresFrequentes,
+            choisie: _autre ? null : heure,
+            onChoisir: (h) {
+              setState(() => _autre = false);
+              vm.choisirHeure(h);
             },
           ),
-        ),
-        if (_autre && heure != null) ...[
-          const SizedBox(height: 20),
-          Text(
-            'Choisir une heure précise',
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _ListeNombres(
-                libelle: 'Heures',
-                valeur: heure.heure,
-                valeurs: [for (var h = 0; h < 24; h++) h],
-                onChanged: (h) =>
-                    vm.choisirHeure((heure: h, minute: heure.minute)),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  ':',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                ),
-              ),
-              _ListeNombres(
-                libelle: 'Minutes',
-                valeur: heure.minute,
-                valeurs: [
-                  for (var m = 0; m < 60; m += 5) m,
-                  // minute déjà choisie hors des pas de 5 minutes
-                  if (heure.minute % 5 != 0) heure.minute,
-                ],
-                onChanged: (m) =>
-                    vm.choisirHeure((heure: heure.heure, minute: m)),
-              ),
-            ],
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 44,
+            child: _Choix(
+              texte: 'Autre heure…',
+              choisi: _autre,
+              onTap: () {
+                setState(() => _autre = true);
+                vm.choisirHeure(heure ?? (heure: 9, minute: 0));
+              },
+            ),
           ),
         ],
+        if (_autre && heure != null) ...[
+          const SizedBox(height: 20),
+          if (proposees != null) ...[
+            Text('Choisir une heure précise', style: titreSection),
+            const SizedBox(height: 12),
+          ],
+          _HeurePrecise(heure: heure, onChanged: vm.choisirHeure),
+        ],
+        if (vm.modeHeure == ModeHeure.arriveeCampus) _DepartConseille(vm: vm),
+        if (vm.modeHeure == ModeHeure.departCampus) _ArriveeEstimee(vm: vm),
         _TexteErreur(vm.erreur(PublierTrajetViewModel.champDate)),
       ],
+      basSousLeContenu: true,
       bas: [
         FilledButton(
           onPressed: vm.valider,
           child: const Text("Valider l'heure"),
         ),
       ],
+    );
+  }
+}
+
+/// Grille des heures proposées (débuts ou fins de cours).
+class _HeuresProposees extends StatelessWidget {
+  const _HeuresProposees({
+    required this.heures,
+    required this.choisie,
+    required this.onChoisir,
+  });
+
+  final List<Heure> heures;
+  final Heure? choisie;
+  final ValueChanged<Heure> onChoisir;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 2.4,
+      children: [
+        for (final h in heures)
+          _Choix(
+            texte: _texteHeure(h),
+            choisi: h == choisie,
+            onTap: () => onChoisir(h),
+          ),
+      ],
+    );
+  }
+}
+
+/// Heures et minutes au choix, dans deux listes déroulantes.
+class _HeurePrecise extends StatelessWidget {
+  const _HeurePrecise({required this.heure, required this.onChanged});
+
+  final Heure heure;
+  final ValueChanged<Heure> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _ListeNombres(
+          libelle: 'Heures',
+          valeur: heure.heure,
+          valeurs: [for (var h = 0; h < 24; h++) h],
+          onChanged: (h) => onChanged((heure: h, minute: heure.minute)),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            ':',
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+          ),
+        ),
+        _ListeNombres(
+          libelle: 'Minutes',
+          valeur: heure.minute,
+          valeurs: [
+            for (var m = 0; m < 60; m += 5) m,
+            // minute déjà choisie hors des pas de 5 minutes
+            if (heure.minute % 5 != 0) heure.minute,
+          ],
+          onChanged: (m) => onChanged((heure: heure.heure, minute: m)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Vers un campus : départ calculé avec la durée du trajet et la marge pour
+/// les bouchons, que le conducteur peut décaler par pas de 5 min.
+class _DepartConseille extends StatelessWidget {
+  const _DepartConseille({required this.vm});
+
+  final PublierTrajetViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final depart = vm.dateHeureDepart;
+    final duree = vm.dureeMinutes;
+    final marge = vm.marge;
+    final String texte;
+    if (vm.heure == null) {
+      texte =
+          "Choisissez l'heure de votre cours : l'appli calcule l'heure de "
+          'départ.';
+    } else if (depart != null && duree != null && marge != null) {
+      texte =
+          'Départ conseillé à ${heureMinute(depart)} : $duree min de trajet '
+          'et $marge min de marge${_pointe(vm)}.';
+    } else if (vm.dureeEnCours) {
+      texte = 'Calcul de la durée du trajet…';
+    } else {
+      texte = 'Durée du trajet inconnue pour le moment.';
+    }
+    final ajustable = depart != null;
+
+    return _Encadre(
+      texte: texte,
+      bas: ajustable
+          ? Row(
+              // les boutons du theme prennent toute la largeur : on partage
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: vm.peutPartirPlusTot ? vm.partirPlusTot : null,
+                    child: const Text('5 min plus tôt'),
+                  ),
+                ),
+                Expanded(
+                  child: TextButton(
+                    onPressed: vm.peutPartirPlusTard ? vm.partirPlusTard : null,
+                    child: const Text('5 min plus tard'),
+                  ),
+                ),
+              ],
+            )
+          : null,
+    );
+  }
+}
+
+/// Depuis un campus : arrivée estimée, bouchons compris.
+class _ArriveeEstimee extends StatelessWidget {
+  const _ArriveeEstimee({required this.vm});
+
+  final PublierTrajetViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final arrivee = vm.arriveeEstimee;
+    final duree = vm.dureeMinutes;
+    final marge = vm.marge;
+    if (vm.heure == null) return const SizedBox.shrink();
+    final String texte;
+    if (arrivee != null && duree != null && marge != null) {
+      texte =
+          'Arrivée estimée vers ${heureMinute(arrivee)} : $duree min de '
+          'trajet et $marge min de marge${_pointe(vm)}.';
+    } else if (vm.dureeEnCours) {
+      texte = 'Calcul de la durée du trajet…';
+    } else {
+      return const SizedBox.shrink();
+    }
+    return _Encadre(texte: texte);
+  }
+}
+
+String _pointe(PublierTrajetViewModel vm) =>
+    vm.heureDePointe ? ' (heure de pointe)' : '';
+
+/// Encadré vert d'information sous le choix de l'heure.
+class _Encadre extends StatelessWidget {
+  const _Encadre({required this.texte, this.bas});
+
+  final String texte;
+  final Widget? bas;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Semantics(
+        liveRegion: true,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.schedule, color: AppColors.primary),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(texte)),
+                ],
+              ),
+              ?bas,
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -866,6 +1144,7 @@ class _EtapePlaces extends StatelessWidget {
           ),
         ),
       ],
+      basSousLeContenu: true,
       bas: [FilledButton(onPressed: vm.valider, child: const Text('Valider'))],
     );
   }
@@ -914,7 +1193,7 @@ class _EtapeVerification extends StatelessWidget {
         CarteTrajet(
           depart: vm.depart!.position,
           arrivee: vm.arrivee!.position,
-          pointsRendezVous: [?vm.point?.position],
+          pointsRendezVous: [for (final a in vm.adressesPoints) a.position],
           trace: itineraire.trace,
           hauteur: 260,
           avecFondDeCarte: avecFondDeCarte,
@@ -932,11 +1211,13 @@ class _EtapeVerification extends StatelessWidget {
                   couleur: AppColors.primary,
                   texte: '${vm.depart!.titre} (départ)',
                 ),
-                if (vm.point != null)
+                for (final (i, point) in vm.adressesPoints.indexed)
                   _AdresseLocalisee(
                     icone: Icons.place_outlined,
                     couleur: AppColors.primary,
-                    texte: '${vm.point!.titre} (rendez-vous)',
+                    texte:
+                        '${point.titre} (point de rendez-vous '
+                        '${i + 1})',
                   ),
                 _AdresseLocalisee(
                   // même épingle que l'arrivée sur la carte
@@ -956,7 +1237,7 @@ class _EtapeVerification extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          vm.point == null
+          vm.adressesPoints.isEmpty
               ? "Les adresses de départ et d'arrivée ont été localisées sur "
                     'la carte.'
               : "Les adresses de départ, de rendez-vous et d'arrivée ont été "
@@ -1042,7 +1323,7 @@ class _Recapitulatif extends StatelessWidget {
         CarteTrajet(
           depart: vm.depart!.position,
           arrivee: vm.arrivee!.position,
-          pointsRendezVous: [?vm.point?.position],
+          pointsRendezVous: [for (final a in vm.adressesPoints) a.position],
           trace: itineraire.trace,
           hauteur: 160,
           interactive: false,
@@ -1065,7 +1346,7 @@ class _Recapitulatif extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _Info(
-                        libelle: 'Date & Heure',
+                        libelle: 'Départ',
                         valeur: dateCourte(vm.dateHeureDepart!, DateTime.now()),
                         erreur: vm.erreur(PublierTrajetViewModel.champDate),
                       ),
@@ -1081,10 +1362,15 @@ class _Recapitulatif extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (vm.modeHeure == ModeHeure.arriveeCampus)
+                  _Info(
+                    libelle: 'Arrivée au campus visée',
+                    valeur: heureMinute(vm.heureChoisie!),
+                  ),
                 _Info(
-                  libelle: 'Point de rendez-vous',
-                  valeur: vm.point?.titre ?? 'Aucun',
-                  erreur: vm.erreur(PublierTrajetViewModel.champPoint),
+                  libelle: 'Points de rendez-vous',
+                  valeur: _textePoints(vm, itineraire),
+                  erreur: _erreurPoints(vm),
                 ),
                 _Info(
                   libelle: 'Véhicule',
@@ -1240,6 +1526,34 @@ class _Info extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Une ligne par point, avec l'heure de passage estimée :
+/// « 1. Gare de Bayonne · 07:50 ». « Aucun » si les passagers montent tous
+/// au départ.
+String _textePoints(PublierTrajetViewModel vm, Itineraire itineraire) {
+  final points = vm.adressesPoints;
+  if (points.isEmpty) return 'Aucun, les passagers montent au départ';
+  final depart = vm.dateHeureDepart!;
+  final passages = itineraire.pointsRendezVous;
+  String heure(int i) => heureMinute(
+    depart.add(Duration(minutes: passages[i].minutesDepuisDepart)),
+  );
+  return [
+    for (final (i, point) in points.indexed)
+      i < passages.length
+          ? '${i + 1}. ${point.titre} · ${heure(i)}'
+          : '${i + 1}. ${point.titre}',
+  ].join('\n');
+}
+
+/// Première erreur renvoyée par l'API sur un des points.
+String? _erreurPoints(PublierTrajetViewModel vm) {
+  for (var i = 0; i < vm.adressesPoints.length; i++) {
+    final erreur = vm.erreur(PublierTrajetViewModel.champPoint(i));
+    if (erreur != null) return erreur;
+  }
+  return vm.erreur(PublierTrajetViewModel.champPoints);
 }
 
 /// Maquette 30 : confirmation, puis la liste de ses trajets (maquette 32).

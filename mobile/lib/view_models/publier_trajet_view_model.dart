@@ -26,6 +26,20 @@ enum ChargementPublication { chargement, erreur, pret }
 /// Heure de départ choisie (sans dépendre de Flutter Material).
 typedef Heure = ({int heure, int minute});
 
+/// Sens de l'heure demandée à l'étape Heure.
+///
+/// Chacun saisit l'heure de son cours : vers un campus, l'heure d'arrivée
+/// (début du cours) et l'appli calcule le départ ; depuis un campus, l'heure
+/// de départ (fin du cours) ; sinon, simplement l'heure de départ.
+enum ModeHeure { arriveeCampus, departCampus, depart }
+
+/// Point de rendez-vous en cours de saisie : un endroit sur la route où des
+/// passagers peuvent monter. [adresse] est null tant qu'aucune suggestion
+/// n'est choisie.
+class PointPublication {
+  Adresse? adresse;
+}
+
 /// Publication d'un trajet (US08, scénario 3.5.8, TS24).
 ///
 /// Les champs sont vérifiés étape par étape dans l'application, puis le
@@ -44,15 +58,50 @@ class PublierTrajetViewModel extends ChangeNotifier {
   final TrajetService _trajets;
   final DateTime Function() _horloge;
 
-  /// Heures de début de cours proposées (maquette 26).
-  static const heuresFrequentes = <Heure>[
+  /// Heures de début de cours proposées pour arriver au campus.
+  static const debutsDeCours = <Heure>[
     (heure: 7, minute: 45),
     (heure: 8, minute: 0),
     (heure: 8, minute: 30),
+    (heure: 10, minute: 15),
     (heure: 13, minute: 45),
     (heure: 14, minute: 0),
-    (heure: 17, minute: 15),
   ];
+
+  /// Heures de fin de cours proposées pour partir du campus.
+  static const finsDeCours = <Heure>[
+    (heure: 12, minute: 0),
+    (heure: 12, minute: 15),
+    (heure: 15, minute: 45),
+    (heure: 17, minute: 15),
+    (heure: 17, minute: 45),
+    (heure: 18, minute: 30),
+  ];
+
+  /// Marge pour les bouchons : OSRM donne une durée sans circulation.
+  /// Hors heures de pointe : 5 min. Aux heures de pointe : 10 min plus
+  /// 20 % de la durée du trajet.
+  static const margeHorsPointe = 5;
+  static const margePointeFixe = 10;
+  static const margePointePourcent = 20;
+
+  /// Heures de pointe (en minutes depuis minuit) : 7 h 15 à 9 h et
+  /// 16 h 30 à 18 h 30.
+  static const heuresDePointe = [(435, 540), (990, 1110)];
+
+  /// Le conducteur peut décaler le départ conseillé, par pas de 5 min.
+  static const pasAjustement = 5;
+  static const ajustementMax = 60;
+
+  static bool estHeureDePointe(DateTime heure) {
+    final minutes = heure.hour * 60 + heure.minute;
+    return heuresDePointe.any((p) => minutes >= p.$1 && minutes <= p.$2);
+  }
+
+  /// Marge en minutes pour un trajet de [duree] minutes autour de [heure].
+  static int margePour(DateTime heure, int duree) => estHeureDePointe(heure)
+      ? margePointeFixe + (duree * margePointePourcent / 100).round()
+      : margeHorsPointe;
 
   /// Places proposées par défaut, si le véhicule en a assez (maquette 27).
   static const placesParDefaut = 3;
@@ -63,7 +112,12 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
   /// Champs du récapitulatif, où s'affichent les erreurs du serveur.
   static const champDepart = 'depart';
-  static const champPoint = 'point';
+  static const champPoints = 'points';
+  static const champAjustement = 'ajustement';
+  static String champPoint(int index) => 'point-$index';
+
+  /// Même limite que l'API (5 points de rendez-vous par trajet).
+  static const pointsMax = 5;
   static const champArrivee = 'arrivee';
   static const champDate = 'date_heure_depart';
   static const champVehicule = 'vehicule';
@@ -75,7 +129,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
   EtapePublication _etape = EtapePublication.depart;
   Adresse? _depart;
-  Adresse? _point;
+  final List<PointPublication> _points = [];
   Adresse? _arrivee;
   int _formulaire = 0;
   late DateTime _date = _aujourdHui;
@@ -84,6 +138,9 @@ class PublierTrajetViewModel extends ChangeNotifier {
   int _places = placesParDefaut;
 
   Itineraire? _itineraire;
+  int? _dureeMinutes;
+  int _ajustement = 0;
+  bool _dureeEnCours = false;
   bool _calculEnCours = false;
   String? _erreurCalcul;
 
@@ -100,7 +157,11 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
   EtapePublication get etape => _etape;
   Adresse? get depart => _depart;
-  Adresse? get point => _point;
+  List<PointPublication> get points => List.unmodifiable(_points);
+  bool get peutAjouterPoint => _points.length < pointsMax;
+
+  /// Adresses des points choisis, dans l'ordre de passage.
+  List<Adresse> get adressesPoints => [for (final p in _points) ?p.adresse];
   Adresse? get arrivee => _arrivee;
 
   /// Change à chaque formulaire vidé : les champs d'adresse repartent à zéro.
@@ -140,11 +201,89 @@ class PublierTrajetViewModel extends ChangeNotifier {
   DateTime get dernierJour =>
       DateTime(_aujourdHui.year, _aujourdHui.month + 3, _aujourdHui.day);
 
-  /// Date et heure de départ, heure locale du téléphone.
-  DateTime? get dateHeureDepart {
+  ModeHeure get modeHeure {
+    if (_arrivee?.estCampus ?? false) return ModeHeure.arriveeCampus;
+    if (_depart?.estCampus ?? false) return ModeHeure.departCampus;
+    return ModeHeure.depart;
+  }
+
+  /// Heures proposées à l'étape Heure (aucune hors campus).
+  List<Heure> get heuresFrequentes => switch (modeHeure) {
+    ModeHeure.arriveeCampus => debutsDeCours,
+    ModeHeure.departCampus => finsDeCours,
+    ModeHeure.depart => const [],
+  };
+
+  /// Durée du trajet en minutes (sans heure), pour calculer le départ quand
+  /// le conducteur vise une heure d'arrivée. Null tant qu'elle n'est pas
+  /// connue.
+  int? get dureeMinutes => _dureeMinutes;
+  bool get dureeEnCours => _dureeEnCours;
+
+  /// Heure choisie à l'étape Heure, le jour choisi.
+  DateTime? get heureChoisie {
     final h = _heure;
     if (h == null) return null;
     return DateTime(_date.year, _date.month, _date.day, h.heure, h.minute);
+  }
+
+  /// Marge pour les bouchons autour de l'heure choisie (null si la durée
+  /// n'est pas encore connue).
+  int? get marge {
+    final choisie = heureChoisie;
+    final duree = _dureeMinutes;
+    if (choisie == null || duree == null) return null;
+    return margePour(choisie, duree);
+  }
+
+  bool get heureDePointe {
+    final choisie = heureChoisie;
+    return choisie != null && estHeureDePointe(choisie);
+  }
+
+  /// Décalage du départ conseillé choisi par le conducteur, en minutes
+  /// (négatif : partir plus tôt).
+  int get ajustement => _ajustement;
+
+  /// Date et heure de départ, heure locale du téléphone. Vers un campus :
+  /// heure d'arrivée moins la durée du trajet et la marge, plus l'ajustement
+  /// du conducteur.
+  DateTime? get dateHeureDepart {
+    final choisie = heureChoisie;
+    if (choisie == null) return null;
+    if (modeHeure != ModeHeure.arriveeCampus) return choisie;
+    final duree = _dureeMinutes;
+    final marge = this.marge;
+    if (duree == null || marge == null) return null;
+    return choisie.subtract(Duration(minutes: duree + marge - _ajustement));
+  }
+
+  /// Depuis un campus : arrivée estimée, bouchons compris.
+  DateTime? get arriveeEstimee {
+    final depart = dateHeureDepart;
+    final duree = _dureeMinutes;
+    final marge = this.marge;
+    if (depart == null || duree == null || marge == null) return null;
+    return depart.add(Duration(minutes: duree + marge));
+  }
+
+  /// Vers un campus, on ne peut pas partir plus tard que l'heure qui fait
+  /// arriver pile à l'heure sans bouchons.
+  bool get peutPartirPlusTard {
+    final marge = this.marge;
+    return marge != null && _ajustement + pasAjustement <= marge;
+  }
+
+  bool get peutPartirPlusTot => _ajustement - pasAjustement >= -ajustementMax;
+
+  void partirPlusTot() {
+    if (!peutPartirPlusTot) return;
+    _changer(champAjustement, () => _ajustement -= pasAjustement);
+  }
+
+  void partirPlusTard() {
+    if (!peutPartirPlusTard) return;
+    _changer(champAjustement, () => _ajustement += pasAjustement);
   }
 
   /// Places proposées au plus : celles du véhicule moins le conducteur.
@@ -155,7 +294,10 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
   /// Vrai si l'utilisateur a commencé à remplir le formulaire (A3).
   bool get aUneSaisie =>
-      _depart != null || _point != null || _arrivee != null || _heure != null;
+      _depart != null ||
+      adressesPoints.isNotEmpty ||
+      _arrivee != null ||
+      _heure != null;
 
   /// Charge les véhicules du membre.
   Future<void> charger() async {
@@ -190,8 +332,21 @@ class PublierTrajetViewModel extends ChangeNotifier {
   void choisirDepart(Adresse? adresse) =>
       _changer(champDepart, () => _depart = adresse);
 
-  void choisirPoint(Adresse? adresse) =>
-      _changer(champPoint, () => _point = adresse);
+  void ajouterPoint() {
+    if (!peutAjouterPoint) return;
+    _changer(champPoints, () => _points.add(PointPublication()));
+  }
+
+  void changerPoint(PointPublication point, Adresse? adresse) => _changer(
+    champPoint(_points.indexOf(point)),
+    () => point.adresse = adresse,
+  );
+
+  void retirerPoint(PointPublication point) => _changer(champPoints, () {
+    _points.remove(point);
+    // les erreurs suivent le numero du point : elles ne sont plus a jour
+    _erreurs.removeWhere((champ, _) => champ.startsWith('point-'));
+  });
 
   void choisirArrivee(Adresse? adresse) =>
       _changer(champArrivee, () => _arrivee = adresse);
@@ -221,8 +376,20 @@ class PublierTrajetViewModel extends ChangeNotifier {
       _changer(champPlaces, () => _places = (_places - 1).clamp(1, placesMax));
 
   void _changer(String champ, VoidCallback affecter) {
+    final mode = modeHeure;
     affecter();
     _erreurs.remove(champ);
+    if (champ == champDepart ||
+        champ == champArrivee ||
+        champ == champPoints ||
+        champ.startsWith('point-')) {
+      // un lieu change : la duree du trajet est a recalculer
+      _dureeMinutes = null;
+    }
+    // l'heure choisie n'a plus le meme sens (arrivee ou depart)
+    if (modeHeure != mode) _heure = null;
+    // le depart conseille est recalcule : le decalage repart de zero
+    if (champ != champAjustement) _ajustement = 0;
     // une donnée change : l'itinéraire et le refus éventuel ne valent plus
     _itineraire = null;
     _refus = null;
@@ -233,10 +400,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
   /// Bouton du bas de chaque étape : vérifie l'étape puis passe à la suivante.
   void valider() {
     final erreur = switch (_etape) {
-      EtapePublication.depart =>
-        _depart == null
-            ? (champDepart, 'Choisissez une adresse de départ.')
-            : null,
+      EtapePublication.depart => _verifierDepart(),
       EtapePublication.destination => _verifierDestination(),
       EtapePublication.date => null,
       EtapePublication.heure => _verifierHeure(),
@@ -255,7 +419,23 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
     _etape = EtapePublication.values[_etape.index + 1];
     notifyListeners();
+    if (_etape == EtapePublication.date) _chargerDuree();
     if (_etape == EtapePublication.verification) calculer();
+  }
+
+  (String, String)? _verifierDepart() {
+    if (_depart == null) {
+      return (champDepart, 'Choisissez une adresse de départ.');
+    }
+    for (final (i, point) in _points.indexed) {
+      if (point.adresse == null) {
+        return (
+          champPoint(i),
+          'Choisissez une adresse dans les suggestions ou retirez ce point.',
+        );
+      }
+    }
+    return null;
   }
 
   (String, String)? _verifierDestination() {
@@ -272,12 +452,60 @@ class PublierTrajetViewModel extends ChangeNotifier {
     return null;
   }
 
+  /// Durée du trajet, sans heure, pour l'étape Heure (vers un campus).
+  Future<void> _chargerDuree() async {
+    final depart = _depart;
+    final arrivee = _arrivee;
+    if (modeHeure == ModeHeure.depart ||
+        _dureeMinutes != null ||
+        _dureeEnCours ||
+        depart == null ||
+        arrivee == null) {
+      return;
+    }
+    _dureeEnCours = true;
+    notifyListeners();
+    try {
+      final itineraire = await _itineraires.calculer(
+        depart: depart.position,
+        arrivee: arrivee.position,
+        pointsRendezVous: [for (final a in adressesPoints) a.position],
+      );
+      _dureeMinutes = itineraire.dureeMinutes;
+    } catch (_) {
+      // l'etape Heure le signale et relance le calcul
+    }
+    _dureeEnCours = false;
+    notifyListeners();
+  }
+
   /// A1 : pas de date ni d'heure déjà passées.
   (String, String)? _verifierHeure() {
+    if (_heure == null) {
+      return (
+        champDate,
+        modeHeure == ModeHeure.arriveeCampus
+            ? "Choisissez une heure d'arrivée."
+            : 'Choisissez une heure de départ.',
+      );
+    }
     final depart = dateHeureDepart;
-    if (depart == null) return (champDate, 'Choisissez une heure de départ.');
+    if (depart == null) {
+      // duree du trajet pas encore connue
+      _chargerDuree();
+      return (
+        champDate,
+        'Calcul de la durée du trajet impossible pour le moment, '
+            'réessayez dans un instant.',
+      );
+    }
     if (!depart.isAfter(_horloge())) {
-      return (champDate, "L'heure de départ est déjà passée.");
+      return (
+        champDate,
+        modeHeure == ModeHeure.arriveeCampus
+            ? 'Pour arriver à cette heure, il faudrait déjà être parti.'
+            : "L'heure de départ est déjà passée.",
+      );
     }
     return null;
   }
@@ -322,7 +550,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
       _itineraire = await _itineraires.calculer(
         depart: depart.position,
         arrivee: arrivee.position,
-        pointsRendezVous: [?_point?.position],
+        pointsRendezVous: [for (final a in adressesPoints) a.position],
         dateHeureDepart: dateHeureDepart,
       );
     } on ValidationException catch (e) {
@@ -372,7 +600,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
         dateHeureDepart: dateHeure,
         plaque: vehicule.plaqueImmatriculation,
         nbPlaces: _places,
-        pointsRendezVous: [?_point],
+        pointsRendezVous: adressesPoints,
       );
       _etape = EtapePublication.publie;
       return true;
@@ -403,7 +631,9 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
   /// Champ du récapitulatif correspondant à une clé d'erreur de l'API.
   static String? _champDe(String cle) {
-    if (cle.startsWith('points_rendez_vous')) return champPoint;
+    final point = RegExp(r'^points_rendez_vous\.(\d+)\.').firstMatch(cle);
+    if (point != null) return champPoint(int.parse(point.group(1)!));
+    if (cle == 'points_rendez_vous') return champPoints;
     if (cle.endsWith('_depart') && cle != champDate) return champDepart;
     if (cle.endsWith('_arrivee')) return champArrivee;
     return switch (cle) {
@@ -420,10 +650,12 @@ class PublierTrajetViewModel extends ChangeNotifier {
     _etape = EtapePublication.depart;
     _formulaire++;
     _depart = null;
-    _point = null;
+    _points.clear();
     _arrivee = null;
     _date = _aujourdHui;
     _heure = null;
+    _dureeMinutes = null;
+    _ajustement = 0;
     _places = placesParDefaut;
     _choisirVehicule(_vehicules.firstOrNull);
     _itineraire = null;

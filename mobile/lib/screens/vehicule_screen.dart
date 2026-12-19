@@ -66,8 +66,6 @@ class VehiculeScreen extends StatelessWidget {
   }
 
   static void _bientot(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Disponible dans une prochaine version.')),
-    );
+    AppSnackBar.info(context, 'Disponible dans une prochaine version.');
   }
 }

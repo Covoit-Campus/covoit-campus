@@ -92,10 +92,13 @@ class ActionsVehicule extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (messageSucces != null) ...[
-            SuccessMessage(messageSucces!),
-            const SizedBox(height: 12),
-          ],
+          if (messageSucces != null)
+            MessageTemporaire(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: SuccessMessage(messageSucces!),
+              ),
+            ),
           FilledButton.icon(
             onPressed: onModifier,
             icon: const Icon(Icons.edit_outlined),

@@ -186,7 +186,11 @@ void main() {
     expect(find.text('Détail du trajet'), findsOneWidget);
     expect(find.text('Jeudi 17 décembre'), findsOneWidget);
     expect(find.text('08:15 • Bidart'), findsOneWidget);
-    expect(find.text('08:22 • Rendez-vous 1'), findsOneWidget);
+    expect(find.text('08:22 • Point de rendez-vous 1'), findsOneWidget);
+    expect(
+      find.textContaining('vous le choisirez en réservant'),
+      findsOneWidget,
+    );
     expect(
       find.text('Rond-point de la Négresse, 64200 Biarritz'),
       findsOneWidget,
@@ -228,11 +232,12 @@ void main() {
     expect(find.text('PASSAGERS CONFIRMÉS'), findsOneWidget);
     expect(find.text('Sophie G.'), findsOneWidget);
     expect(
-      find.text('1 place • RDV Rond-point de la Négresse, 64200 Biarritz'),
+      find.text('1 place • monte à Rond-point de la Négresse, 64200 Biarritz'),
       findsOneWidget,
     );
     expect(find.text('Hugo B.'), findsOneWidget);
     expect(find.text('1 place • monte au départ'), findsOneWidget);
+    expect(find.textContaining('vous le choisirez en réservant'), findsNothing);
     expect(find.text('Voir les passagers'), findsOneWidget);
     expect(find.text('Demandes de réservation'), findsOneWidget);
     expect(find.text('Modifier le trajet'), findsOneWidget);

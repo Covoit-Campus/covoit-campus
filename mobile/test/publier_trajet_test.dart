@@ -197,6 +197,7 @@ void main() {
     ) async {
       await ouvrir(tester, creerVm());
       expect(find.text('Étape 1/5'), findsOneWidget);
+      expect(find.text('Départ'), findsOneWidget);
 
       // départ vide
       await toucher(tester, find.text('Définir ce départ'));
@@ -207,6 +208,7 @@ void main() {
       await choisirCampus(tester, 'Campus Nive');
       await toucher(tester, find.text('Définir ce départ'));
       expect(find.text('Étape 2/5'), findsOneWidget);
+      expect(find.text('Destination'), findsOneWidget);
       await toucher(tester, find.text('Définir cette destination'));
       expect(
         find.text('Choisissez une adresse de destination.'),
@@ -222,14 +224,22 @@ void main() {
       await toucher(tester, find.byTooltip("Effacer l'adresse"));
       await choisirCampus(tester, 'Campus Montaury');
       await toucher(tester, find.text('Définir cette destination'));
-      await toucher(tester, find.text('Valider la date'));
+      expect(find.text('Date'), findsOneWidget);
+
+      // bouton juste sous le calendrier, pas colle en bas de l'ecran
+      final valider = find.widgetWithText(FilledButton, 'Valider la date');
+      expect(tester.getBottomLeft(valider).dy, lessThan(800 - 100));
+      await toucher(tester, valider);
 
       // aucune heure choisie, puis une heure déjà passée aujourd'hui
       await toucher(tester, find.text("Valider l'heure"));
-      expect(find.text('Choisissez une heure de départ.'), findsOneWidget);
+      expect(find.text("Choisissez une heure d'arrivée."), findsOneWidget);
       await toucher(tester, find.text('08:00'));
       await toucher(tester, find.text("Valider l'heure"));
-      expect(find.text("L'heure de départ est déjà passée."), findsOneWidget);
+      expect(
+        find.text('Pour arriver à cette heure, il faudrait déjà être parti.'),
+        findsOneWidget,
+      );
 
       await toucher(tester, find.text('13:45'));
       await toucher(tester, find.text("Valider l'heure"));
@@ -243,7 +253,8 @@ void main() {
         find.widgetWithIcon(IconButton, Icons.add),
       );
       expect(plus.onPressed, isNull);
-      expect(requetes.where((r) => r.method == 'POST'), isEmpty);
+      // seule la duree du trajet a ete demandee, rien n'est publie
+      expect(requetes.where((r) => r.url.path == '/api/v1/trajets'), isEmpty);
     });
 
     testWidgets('la flèche revient à l’étape précédente', (tester) async {
@@ -294,10 +305,11 @@ void main() {
     expect(corps['id_campus_arrivee'], 2);
     expect(corps['plaque_immatriculation'], 'GH-789-IJ');
     expect(corps['nb_places_passagers_proposees'], 3);
-    // envoyée en UTC, à 13 h 45 heure du téléphone
+    // arrivee visee 13 h 45 : depart 13 h 45 - 12 min de trajet - 5 min de
+    // marge, envoye en UTC
     final depart = DateTime.parse(corps['date_heure_depart'] as String);
     expect(depart.isUtc, isTrue);
-    expect(depart.toLocal(), DateTime(2026, 12, 16, 13, 45));
+    expect(depart.toLocal(), DateTime(2026, 12, 16, 13, 28));
 
     await toucher(tester, find.text('Voir mes trajets'));
     expect(find.text('Mes trajets publie=42'), findsOneWidget);
@@ -312,7 +324,9 @@ void main() {
     await tester.pumpAndSettle();
     await toucher(tester, find.text('Place des Basques'));
 
-    // point de rendez-vous : un campus, dans le second champ
+    // point de rendez-vous : un campus, dans le champ ajoute
+    await toucher(tester, find.text('Ajouter un point de rendez-vous'));
+    expect(find.text('POINT DE RENDEZ-VOUS 1'), findsOneWidget);
     await toucher(tester, find.byType(TextField).at(1));
     await toucher(tester, find.text('Campus Montaury'));
     expect(find.byType(ChampAdresse), findsNWidgets(2));
@@ -341,6 +355,126 @@ void main() {
         'longitude_point': -1.51,
       },
     ]);
+  });
+
+  group('Heure du cours', () {
+    testWidgets('vers un campus : heure d’arrivée, départ calculé', (
+      tester,
+    ) async {
+      await ouvrir(tester, creerVm());
+      await choisirCampus(tester, 'Campus Nive');
+      await toucher(tester, find.text('Définir ce départ'));
+      await choisirCampus(tester, 'Campus Montaury');
+      await toucher(tester, find.text('Définir cette destination'));
+      await toucher(tester, find.text('Valider la date'));
+
+      expect(
+        find.text('À quelle heure voulez-vous arriver au campus ?'),
+        findsOneWidget,
+      );
+      expect(find.text('Heures de début de cours'), findsOneWidget);
+      await toucher(tester, find.text('08:00'));
+      await toucher(tester, find.text('13:45'));
+      // 12 min de trajet (faux OSRM) et 5 min de marge
+      expect(
+        find.text(
+          'Départ conseillé à 13:28 : 12 min de trajet et 5 min de '
+          'marge.',
+        ),
+        findsOneWidget,
+      );
+
+      // le conducteur connait ses bouchons : il decale le depart
+      await toucher(tester, find.text('5 min plus tôt'));
+      expect(find.textContaining('Départ conseillé à 13:23'), findsOneWidget);
+      await toucher(tester, find.text('5 min plus tard'));
+      await toucher(tester, find.text('5 min plus tard'));
+      // 13:33 + 12 min = 13:45 pile : pas plus tard
+      expect(find.textContaining('Départ conseillé à 13:33'), findsOneWidget);
+      final plusTard = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, '5 min plus tard'),
+      );
+      expect(plusTard.onPressed, isNull);
+    });
+
+    test('marge plus grande aux heures de pointe', () {
+      final jour = DateTime(2026, 12, 17);
+      int marge(int h, int m, int duree) => PublierTrajetViewModel.margePour(
+        DateTime(jour.year, jour.month, jour.day, h, m),
+        duree,
+      );
+      // 10 min + 20 % du trajet aux heures de pointe, 5 min sinon
+      expect(marge(8, 0, 20), 14);
+      expect(marge(8, 30, 40), 18);
+      expect(marge(14, 0, 20), 5);
+      expect(marge(17, 15, 12), 12);
+      expect(marge(19, 0, 20), 5);
+    });
+
+    testWidgets('depuis un campus : heure de départ, fins de cours', (
+      tester,
+    ) async {
+      final vm = creerVm();
+      await ouvrir(tester, vm);
+      await choisirCampus(tester, 'Campus Montaury');
+      await toucher(tester, find.text('Définir ce départ'));
+      await tester.enterText(champ(), 'place des basques');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      await toucher(tester, find.text('Place des Basques'));
+      await toucher(tester, find.text('Définir cette destination'));
+      await toucher(tester, find.text('Valider la date'));
+
+      expect(
+        find.text('À quelle heure partez-vous du campus ?'),
+        findsOneWidget,
+      );
+      expect(find.text('Heures de fin de cours'), findsOneWidget);
+      await toucher(tester, find.text('17:15'));
+      expect(vm.dateHeureDepart, DateTime(2026, 12, 16, 17, 15));
+      expect(find.textContaining('Départ conseillé'), findsNothing);
+      // le soir aussi : 12 min de trajet + 12 min de bouchons
+      expect(
+        find.text(
+          'Arrivée estimée vers 17:39 : 12 min de trajet et 12 min de '
+          'marge (heure de pointe).',
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
+  testWidgets('point de rendez-vous ajouté puis vide ou retiré', (
+    tester,
+  ) async {
+    await ouvrir(tester, creerVm());
+    await choisirCampus(tester, 'Campus Nive');
+
+    // un point ajoute mais pas rempli bloque l'etape
+    await toucher(tester, find.text('Ajouter un point de rendez-vous'));
+    await toucher(tester, find.text('Définir ce départ'));
+    expect(
+      find.text(
+        'Choisissez une adresse dans les suggestions ou retirez ce point.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Étape 1/5'), findsOneWidget);
+
+    // retire, on peut passer a la destination
+    await toucher(tester, find.byTooltip('Retirer le point de rendez-vous 1'));
+    expect(find.byType(ChampAdresse), findsOneWidget);
+    await toucher(tester, find.text('Définir ce départ'));
+    expect(find.text('Étape 2/5'), findsOneWidget);
+  });
+
+  testWidgets('pas plus de 5 points de rendez-vous', (tester) async {
+    await ouvrir(tester, creerVm());
+    for (var i = 0; i < PublierTrajetViewModel.pointsMax; i++) {
+      await toucher(tester, find.text('Ajouter un point de rendez-vous'));
+    }
+    expect(find.byType(ChampAdresse), findsNWidgets(6));
+    expect(find.text('Ajouter un point de rendez-vous'), findsNothing);
   });
 
   testWidgets('créneau déjà pris : publication refusée (A5)', (tester) async {

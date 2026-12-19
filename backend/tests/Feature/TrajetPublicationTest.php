@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Requests\CalculerItineraireRequest;
 use App\Models\Trajet;
 use App\Models\Utilisateur;
 use App\Models\Voiture;
@@ -127,6 +128,19 @@ class TrajetPublicationTest extends TestCase
             ->assertJsonPath('data.points_rendez_vous.0.heure_passage', Carbon::parse('2026-12-18 07:50:00')->toIso8601String())
             ->assertJsonPath('data.points_rendez_vous.1.ordre_passage', 2)
             ->assertJsonPath('data.points_rendez_vous.1.heure_passage', Carbon::parse('2026-12-18 07:55:00')->toIso8601String());
+    }
+
+    public function test_pas_plus_de_cinq_points_de_rendez_vous(): void
+    {
+        Sanctum::actingAs($this->conducteur);
+
+        $point = ['adresse_point' => 'Gare de Bayonne', 'latitude_point' => 43.4964, 'longitude_point' => -1.4704];
+
+        $this->postJson('/api/v1/trajets', $this->trajet(['points_rendez_vous' => array_fill(0, CalculerItineraireRequest::POINTS_MAX + 1, $point)]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['points_rendez_vous' => 'Un trajet compte au maximum 5 points de rendez-vous.']);
+
+        $this->assertSame(0, Trajet::count());
     }
 
     public function test_le_conducteur_envoye_par_l_appli_est_ignore(): void

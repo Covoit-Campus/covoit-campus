@@ -23,6 +23,9 @@ class TrajetController extends Controller
 {
     const PAR_PAGE = 20;
 
+    // recherche par heure d'arrivee : trajets arrives au plus une heure avant le cours
+    const FENETRE_ARRIVEE_MINUTES = 60;
+
     /**
      * Rechercher des trajets.
      *
@@ -42,6 +45,7 @@ class TrajetController extends Controller
     public function index(RechercherTrajetsRequest $request): AnonymousResourceCollection
     {
         $debut = $request->debut();
+        $arrivee = $request->arriveeVoulue();
 
         $requete = Trajet::query()
             ->where('statut_trajet', Trajet::STATUT_PUBLIE)
@@ -53,6 +57,12 @@ class TrajetController extends Controller
 
         self::filtrerLieu($requete, 'depart', $request->input('ville_depart'), $request->input('id_campus_depart'));
         self::filtrerLieu($requete, 'arrivee', $request->input('ville_arrivee'), $request->input('id_campus_arrivee'));
+
+        // vers un campus : arriver dans l'heure avant le debut du cours, le plus proche d'abord
+        if ($arrivee !== null) {
+            $requete->whereBetween('date_heure_arrivee', [$arrivee->subMinutes(self::FENETRE_ARRIVEE_MINUTES), $arrivee])
+                ->orderByDesc('date_heure_arrivee');
+        }
 
         // les infos du conducteur ne sont chargees que pour un membre connecte
         if (TrajetRechercheResource::membreConnecte($request)) {
