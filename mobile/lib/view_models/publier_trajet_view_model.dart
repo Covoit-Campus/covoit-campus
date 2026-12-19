@@ -78,8 +78,30 @@ class PublierTrajetViewModel extends ChangeNotifier {
     (heure: 18, minute: 30),
   ];
 
-  /// Marge ajoutée au trajet quand on vise une heure d'arrivée au campus.
-  static const margeMinutes = 5;
+  /// Marge pour les bouchons : OSRM donne une durée sans circulation.
+  /// Hors heures de pointe : 5 min. Aux heures de pointe : 10 min plus
+  /// 20 % de la durée du trajet.
+  static const margeHorsPointe = 5;
+  static const margePointeFixe = 10;
+  static const margePointePourcent = 20;
+
+  /// Heures de pointe (en minutes depuis minuit) : 7 h 15 à 9 h et
+  /// 16 h 30 à 18 h 30.
+  static const heuresDePointe = [(435, 540), (990, 1110)];
+
+  /// Le conducteur peut décaler le départ conseillé, par pas de 5 min.
+  static const pasAjustement = 5;
+  static const ajustementMax = 60;
+
+  static bool estHeureDePointe(DateTime heure) {
+    final minutes = heure.hour * 60 + heure.minute;
+    return heuresDePointe.any((p) => minutes >= p.$1 && minutes <= p.$2);
+  }
+
+  /// Marge en minutes pour un trajet de [duree] minutes autour de [heure].
+  static int margePour(DateTime heure, int duree) => estHeureDePointe(heure)
+      ? margePointeFixe + (duree * margePointePourcent / 100).round()
+      : margeHorsPointe;
 
   /// Places proposées par défaut, si le véhicule en a assez (maquette 27).
   static const placesParDefaut = 3;
@@ -91,6 +113,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
   /// Champs du récapitulatif, où s'affichent les erreurs du serveur.
   static const champDepart = 'depart';
   static const champPoints = 'points';
+  static const champAjustement = 'ajustement';
   static String champPoint(int index) => 'point-$index';
 
   /// Même limite que l'API (5 points de rendez-vous par trajet).
@@ -116,6 +139,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
 
   Itineraire? _itineraire;
   int? _dureeMinutes;
+  int _ajustement = 0;
   bool _dureeEnCours = false;
   bool _calculEnCours = false;
   String? _erreurCalcul;
@@ -203,15 +227,63 @@ class PublierTrajetViewModel extends ChangeNotifier {
     return DateTime(_date.year, _date.month, _date.day, h.heure, h.minute);
   }
 
+  /// Marge pour les bouchons autour de l'heure choisie (null si la durée
+  /// n'est pas encore connue).
+  int? get marge {
+    final choisie = heureChoisie;
+    final duree = _dureeMinutes;
+    if (choisie == null || duree == null) return null;
+    return margePour(choisie, duree);
+  }
+
+  bool get heureDePointe {
+    final choisie = heureChoisie;
+    return choisie != null && estHeureDePointe(choisie);
+  }
+
+  /// Décalage du départ conseillé choisi par le conducteur, en minutes
+  /// (négatif : partir plus tôt).
+  int get ajustement => _ajustement;
+
   /// Date et heure de départ, heure locale du téléphone. Vers un campus :
-  /// heure d'arrivée moins la durée du trajet et la marge.
+  /// heure d'arrivée moins la durée du trajet et la marge, plus l'ajustement
+  /// du conducteur.
   DateTime? get dateHeureDepart {
     final choisie = heureChoisie;
     if (choisie == null) return null;
     if (modeHeure != ModeHeure.arriveeCampus) return choisie;
     final duree = _dureeMinutes;
-    if (duree == null) return null;
-    return choisie.subtract(Duration(minutes: duree + margeMinutes));
+    final marge = this.marge;
+    if (duree == null || marge == null) return null;
+    return choisie.subtract(Duration(minutes: duree + marge - _ajustement));
+  }
+
+  /// Depuis un campus : arrivée estimée, bouchons compris.
+  DateTime? get arriveeEstimee {
+    final depart = dateHeureDepart;
+    final duree = _dureeMinutes;
+    final marge = this.marge;
+    if (depart == null || duree == null || marge == null) return null;
+    return depart.add(Duration(minutes: duree + marge));
+  }
+
+  /// Vers un campus, on ne peut pas partir plus tard que l'heure qui fait
+  /// arriver pile à l'heure sans bouchons.
+  bool get peutPartirPlusTard {
+    final marge = this.marge;
+    return marge != null && _ajustement + pasAjustement <= marge;
+  }
+
+  bool get peutPartirPlusTot => _ajustement - pasAjustement >= -ajustementMax;
+
+  void partirPlusTot() {
+    if (!peutPartirPlusTot) return;
+    _changer(champAjustement, () => _ajustement -= pasAjustement);
+  }
+
+  void partirPlusTard() {
+    if (!peutPartirPlusTard) return;
+    _changer(champAjustement, () => _ajustement += pasAjustement);
   }
 
   /// Places proposées au plus : celles du véhicule moins le conducteur.
@@ -316,6 +388,8 @@ class PublierTrajetViewModel extends ChangeNotifier {
     }
     // l'heure choisie n'a plus le meme sens (arrivee ou depart)
     if (modeHeure != mode) _heure = null;
+    // le depart conseille est recalcule : le decalage repart de zero
+    if (champ != champAjustement) _ajustement = 0;
     // une donnée change : l'itinéraire et le refus éventuel ne valent plus
     _itineraire = null;
     _refus = null;
@@ -382,7 +456,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
   Future<void> _chargerDuree() async {
     final depart = _depart;
     final arrivee = _arrivee;
-    if (modeHeure != ModeHeure.arriveeCampus ||
+    if (modeHeure == ModeHeure.depart ||
         _dureeMinutes != null ||
         _dureeEnCours ||
         depart == null ||
@@ -581,6 +655,7 @@ class PublierTrajetViewModel extends ChangeNotifier {
     _date = _aujourdHui;
     _heure = null;
     _dureeMinutes = null;
+    _ajustement = 0;
     _places = placesParDefaut;
     _choisirVehicule(_vehicules.firstOrNull);
     _itineraire = null;

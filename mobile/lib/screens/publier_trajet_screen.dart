@@ -733,6 +733,7 @@ class _EtapeHeureState extends State<_EtapeHeure> {
           _HeurePrecise(heure: heure, onChanged: vm.choisirHeure),
         ],
         if (vm.modeHeure == ModeHeure.arriveeCampus) _DepartConseille(vm: vm),
+        if (vm.modeHeure == ModeHeure.departCampus) _ArriveeEstimee(vm: vm),
         _TexteErreur(vm.erreur(PublierTrajetViewModel.champDate)),
       ],
       basSousLeContenu: true,
@@ -819,7 +820,8 @@ class _HeurePrecise extends StatelessWidget {
   }
 }
 
-/// Vers un campus : départ calculé avec la durée du trajet et la marge.
+/// Vers un campus : départ calculé avec la durée du trajet et la marge pour
+/// les bouchons, que le conducteur peut décaler par pas de 5 min.
 class _DepartConseille extends StatelessWidget {
   const _DepartConseille({required this.vm});
 
@@ -829,20 +831,82 @@ class _DepartConseille extends StatelessWidget {
   Widget build(BuildContext context) {
     final depart = vm.dateHeureDepart;
     final duree = vm.dureeMinutes;
+    final marge = vm.marge;
     final String texte;
     if (vm.heure == null) {
       texte =
           "Choisissez l'heure de votre cours : l'appli calcule l'heure de "
           'départ.';
-    } else if (depart != null && duree != null) {
+    } else if (depart != null && duree != null && marge != null) {
       texte =
           'Départ conseillé à ${heureMinute(depart)} : $duree min de trajet '
-          'et ${PublierTrajetViewModel.margeMinutes} min de marge.';
+          'et $marge min de marge${_pointe(vm)}.';
     } else if (vm.dureeEnCours) {
       texte = 'Calcul de la durée du trajet…';
     } else {
       texte = 'Durée du trajet inconnue pour le moment.';
     }
+    final ajustable = depart != null;
+
+    return _Encadre(
+      texte: texte,
+      bas: ajustable
+          ? Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: vm.peutPartirPlusTot ? vm.partirPlusTot : null,
+                  child: const Text('Partir 5 min plus tôt'),
+                ),
+                TextButton(
+                  onPressed: vm.peutPartirPlusTard ? vm.partirPlusTard : null,
+                  child: const Text('5 min plus tard'),
+                ),
+              ],
+            )
+          : null,
+    );
+  }
+}
+
+/// Depuis un campus : arrivée estimée, bouchons compris.
+class _ArriveeEstimee extends StatelessWidget {
+  const _ArriveeEstimee({required this.vm});
+
+  final PublierTrajetViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final arrivee = vm.arriveeEstimee;
+    final duree = vm.dureeMinutes;
+    final marge = vm.marge;
+    if (vm.heure == null) return const SizedBox.shrink();
+    final String texte;
+    if (arrivee != null && duree != null && marge != null) {
+      texte =
+          'Arrivée estimée vers ${heureMinute(arrivee)} : $duree min de '
+          'trajet et $marge min de marge${_pointe(vm)}.';
+    } else if (vm.dureeEnCours) {
+      texte = 'Calcul de la durée du trajet…';
+    } else {
+      return const SizedBox.shrink();
+    }
+    return _Encadre(texte: texte);
+  }
+}
+
+String _pointe(PublierTrajetViewModel vm) =>
+    vm.heureDePointe ? ' (heure de pointe)' : '';
+
+/// Encadré vert d'information sous le choix de l'heure.
+class _Encadre extends StatelessWidget {
+  const _Encadre({required this.texte, this.bas});
+
+  final String texte;
+  final Widget? bas;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Semantics(
@@ -853,11 +917,17 @@ class _DepartConseille extends StatelessWidget {
             color: AppColors.primaryLight,
             borderRadius: BorderRadius.circular(AppTheme.radius),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.schedule, color: AppColors.primary),
-              const SizedBox(width: 12),
-              Expanded(child: Text(texte)),
+              Row(
+                children: [
+                  const Icon(Icons.schedule, color: AppColors.primary),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(texte)),
+                ],
+              ),
+              ?bas,
             ],
           ),
         ),

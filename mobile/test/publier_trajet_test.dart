@@ -380,6 +380,32 @@ void main() {
             'marge.'),
         findsOneWidget,
       );
+
+      // le conducteur connait ses bouchons : il decale le depart
+      await toucher(tester, find.text('Partir 5 min plus tôt'));
+      expect(find.textContaining('Départ conseillé à 13:23'), findsOneWidget);
+      await toucher(tester, find.text('5 min plus tard'));
+      await toucher(tester, find.text('5 min plus tard'));
+      // 13:33 + 12 min = 13:45 pile : pas plus tard
+      expect(find.textContaining('Départ conseillé à 13:33'), findsOneWidget);
+      final plusTard = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, '5 min plus tard'),
+      );
+      expect(plusTard.onPressed, isNull);
+    });
+
+    test('marge plus grande aux heures de pointe', () {
+      final jour = DateTime(2026, 12, 17);
+      int marge(int h, int m, int duree) => PublierTrajetViewModel.margePour(
+        DateTime(jour.year, jour.month, jour.day, h, m),
+        duree,
+      );
+      // 10 min + 20 % du trajet aux heures de pointe, 5 min sinon
+      expect(marge(8, 0, 20), 14);
+      expect(marge(8, 30, 40), 18);
+      expect(marge(14, 0, 20), 5);
+      expect(marge(17, 15, 12), 12);
+      expect(marge(19, 0, 20), 5);
     });
 
     testWidgets('depuis un campus : heure de départ, fins de cours', (
@@ -401,6 +427,12 @@ void main() {
       await toucher(tester, find.text('17:15'));
       expect(vm.dateHeureDepart, DateTime(2026, 12, 16, 17, 15));
       expect(find.textContaining('Départ conseillé'), findsNothing);
+      // le soir aussi : 12 min de trajet + 12 min de bouchons
+      expect(
+        find.text('Arrivée estimée vers 17:39 : 12 min de trajet et 12 min de '
+            'marge (heure de pointe).'),
+        findsOneWidget,
+      );
     });
   });
 
