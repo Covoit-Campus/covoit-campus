@@ -7,11 +7,12 @@ import '../router/app_router.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_messages.dart';
 import '../view_models/mes_trajets_view_model.dart';
+import 'mes_reservations.dart';
 
 /// Écran « Mes trajets » (US09, maquette 33), ouvert par l'onglet Trajets.
 ///
 /// L'onglet « Conducteur » liste les trajets publiés par le membre.
-/// L'onglet « Passager » (ses réservations) arrive avec sa propre US.
+/// L'onglet « Passager » liste ses réservations (US17, ListeReservations).
 class MesTrajetsScreen extends StatefulWidget {
   const MesTrajetsScreen({super.key, this.vientDePublier = false});
 
@@ -55,19 +56,7 @@ class _MesTrajetsScreenState extends State<MesTrajetsScreen> {
           ),
         ),
         body: const TabBarView(
-          children: [
-            _ListeConducteur(),
-            Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Disponible dans une prochaine version.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-              ),
-            ),
-          ],
+          children: [_ListeConducteur(), ListeReservations()],
         ),
       ),
     );
