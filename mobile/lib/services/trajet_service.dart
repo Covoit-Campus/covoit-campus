@@ -1,8 +1,10 @@
 import '../models/adresse.dart';
+import '../models/heure.dart';
 import '../models/itineraire_trajet.dart';
 import '../models/mon_trajet.dart';
 import '../models/passager.dart';
 import '../models/trajet_detail.dart';
+import '../models/trajet_trouve.dart';
 import 'api_client.dart';
 
 /// Une page de la liste « Mes trajets ».
@@ -15,7 +17,8 @@ class PageMesTrajets {
   final bool derniere;
 }
 
-/// Trajets du membre connecté (US09) et détail d'un trajet (US15).
+/// Trajets du membre connecté (US09), détail d'un trajet (US15) et
+/// recherche de trajets (US14).
 class TrajetService {
   TrajetService(this._client);
 
@@ -114,6 +117,63 @@ class TrajetService {
       },
     ) as Map<String, dynamic>;
     return (body['data'] as Map<String, dynamic>)['id_trajet'] as int;
+  }
+
+  /// GET /v1/trajets (TS31), route publique : trajets publiés le jour
+  /// [date] entre [depart] et [arrivee], 20 par page.
+  ///
+  /// Un campus est envoyé par son identifiant, une autre adresse par sa
+  /// ville. L'heure est celle du cours du passager (règle 2.4) :
+  /// [heureArrivee] vers un campus (trajets qui arrivent dans l'heure qui
+  /// précède), sinon [heure] (trajets qui partent à partir de cette heure).
+  /// Jamais les deux ensemble : l'API répondrait 422.
+  Future<PageRecherche> rechercher({
+    required Adresse depart,
+    required Adresse arrivee,
+    required DateTime date,
+    Heure? heure,
+    Heure? heureArrivee,
+    int places = 1,
+    int page = 1,
+  }) async {
+    assert(
+      heure == null || heureArrivee == null,
+      'heure et heureArrivee ne vont jamais ensemble',
+    );
+    final criteres = {
+      ...criteresLieu(depart, 'depart'),
+      ...criteresLieu(arrivee, 'arrivee'),
+      'date':
+          '${date.year}-${date.month.toString().padLeft(2, '0')}-'
+          '${date.day.toString().padLeft(2, '0')}',
+      if (heureArrivee != null)
+        'heure_arrivee': texteHeure(heureArrivee)
+      else if (heure != null)
+        'heure': texteHeure(heure),
+      'places': '$places',
+      'page': '$page',
+    };
+    final body = await _client.get(
+      '/v1/trajets?${Uri(queryParameters: criteres).query}',
+    ) as Map<String, dynamic>;
+    final meta = body['meta'] as Map<String, dynamic>;
+    return PageRecherche(
+      trajets: [
+        for (final t in body['data'] as List<dynamic>)
+          TrajetTrouve.fromJson(t as Map<String, dynamic>),
+      ],
+      derniere: (meta['current_page'] as int) >= (meta['last_page'] as int),
+      total: meta['total'] as int,
+    );
+  }
+
+  /// Un campus par son identifiant (sinon tous les trajets de sa ville
+  /// sortiraient), une autre adresse par sa ville.
+  static Map<String, String> criteresLieu(Adresse lieu, String sens) {
+    final idCampus = lieu.idCampus;
+    return idCampus != null
+        ? {'id_campus_$sens': '$idCampus'}
+        : {'ville_$sens': lieu.ville};
   }
 
   /// Adresse enregistrée : celle du campus plutôt que « Campus Nive ».

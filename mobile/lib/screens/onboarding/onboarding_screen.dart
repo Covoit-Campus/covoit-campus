@@ -8,6 +8,7 @@ import '../../theme/app_logo.dart';
 import '../../theme/app_messages.dart';
 import '../../view_models/auth_view_model.dart';
 import '../../view_models/onboarding_view_model.dart';
+import '../../view_models/recherche_trajets_view_model.dart';
 import 'connexion_requise_sheet.dart';
 import 'onboarding_pages.dart';
 import 'onboarding_widgets.dart';
@@ -69,6 +70,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  /// Formulaire de la page 3 : la vraie recherche, sans connexion (TS32).
+  void _ouvrirRecherche() {
+    context.read<RechercheTrajetsViewModel>().commencer(EtapeRecherche.depart);
+    context.push(AppRoutes.recherche);
+  }
+
   Future<void> _ouvrirTrajet() async {
     final seConnecter = await ConnexionRequiseSheet.afficher(context);
     if (seConnecter) await _allerALaConnexion();
@@ -122,7 +129,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   const AccueilObjectifPage(),
                   const AccueilPourquoiPage(),
-                  AccueilDestinationPage(onTrajet: _ouvrirTrajet),
+                  AccueilDestinationPage(
+                    onTrajet: _ouvrirTrajet,
+                    onRechercher: _ouvrirRecherche,
+                  ),
                   const AccueilPlacePage(),
                 ],
               ),
