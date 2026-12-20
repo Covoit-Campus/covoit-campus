@@ -229,22 +229,40 @@ class AdresseTest extends TestCase
         $this->getJson('/api/v1/adresses?q=bayonne')->assertOk();
     }
 
-    public function test_sans_jeton_donne_401(): void
+    public function test_sans_jeton_la_route_est_publique(): void
     {
-        Http::fake();
+        // la recherche de trajets marche sans connexion (TS32) : un visiteur a aussi les suggestions
+        $this->simulerIgn([$this->ligne('Bayonne', 'Bayonne', 0.95, type: 'municipality')]);
 
-        $this->getJson('/api/v1/adresses?q=bayonne')->assertUnauthorized();
-
-        Http::assertNothingSent();
+        $this->getJson('/api/v1/adresses?q=bayonne')->assertOk()->assertJsonCount(1, 'data');
     }
 
-    public function test_compte_suspendu_donne_403(): void
+    public function test_sans_jeton_la_limite_compte_par_adresse_ip(): void
     {
-        Http::fake();
-        Sanctum::actingAs(Utilisateur::factory()->create(['statut_compte' => Utilisateur::STATUT_SUSPENDU]));
+        $this->simulerIgn([$this->ligne('Bayonne', 'Bayonne', 0.95, type: 'municipality')]);
 
-        $this->getJson('/api/v1/adresses?q=bayonne')->assertForbidden();
+        for ($i = 0; $i < 60; $i++) {
+            $this->getJson('/api/v1/adresses?q=bayonne')->assertOk();
+        }
+        $this->getJson('/api/v1/adresses?q=bayonne')->assertTooManyRequests();
 
-        Http::assertNothingSent();
+        // autre adresse IP : pas bloquee
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
+            ->getJson('/api/v1/adresses?q=bayonne')
+            ->assertOk();
+    }
+
+    public function test_un_membre_connecte_n_est_pas_bloque_par_les_visiteurs_du_meme_reseau(): void
+    {
+        $this->simulerIgn([$this->ligne('Bayonne', 'Bayonne', 0.95, type: 'municipality')]);
+
+        // 60 appels de visiteurs depuis la meme adresse IP (ex. wifi du campus)
+        for ($i = 0; $i < 60; $i++) {
+            $this->getJson('/api/v1/adresses?q=bayonne')->assertOk();
+        }
+
+        // le membre connecte a sa propre limite
+        Sanctum::actingAs($this->utilisateur);
+        $this->getJson('/api/v1/adresses?q=bayonne')->assertOk();
     }
 }

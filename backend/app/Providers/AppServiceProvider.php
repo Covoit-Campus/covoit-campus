@@ -38,9 +38,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->ip());
         });
 
-        // suggestions d'adresses : 60 appels par minute et par membre, pour proteger l'api de l'ign (TS21)
+        // suggestions d'adresses : 60 appels par minute par membre, ou par adresse IP sans jeton (route publique, TS32),
+        // pour proteger l'api de l'ign (TS21)
         RateLimiter::for('adresses', function (Request $request) {
-            return Limit::perMinute(60)->by('adresses:'.($request->user()?->getAuthIdentifier() ?? $request->ip()));
+            return Limit::perMinute(60)->by('adresses:'.($request->user('sanctum')?->getAuthIdentifier() ?? $request->ip()));
         });
 
         // doc scramble : les routes demandent le jeton sanctum (bouton "Authorize" sur /docs/api)

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/adresse.dart';
+import '../models/heure.dart';
 import '../models/itineraire.dart';
 import '../models/profil.dart';
 import '../models/vehicule.dart';
@@ -8,6 +9,10 @@ import '../services/api_client.dart';
 import '../services/itineraire_service.dart';
 import '../services/profil_service.dart';
 import '../services/trajet_service.dart';
+
+// Heure était définie ici : les fichiers qui importent ce view model la
+// trouvent toujours.
+export '../models/heure.dart';
 
 /// Étapes de la publication (maquettes 23 à 30), dans l'ordre.
 enum EtapePublication {
@@ -22,9 +27,6 @@ enum EtapePublication {
 }
 
 enum ChargementPublication { chargement, erreur, pret }
-
-/// Heure de départ choisie (sans dépendre de Flutter Material).
-typedef Heure = ({int heure, int minute});
 
 /// Sens de l'heure demandée à l'étape Heure.
 ///

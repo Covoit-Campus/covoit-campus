@@ -24,6 +24,7 @@ import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/parametres_screen.dart';
 import '../screens/profil_screen.dart';
 import '../screens/publier_trajet_screen.dart';
+import '../screens/recherche_trajets_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/supprimer_compte_screen.dart';
 import '../screens/vehicule_screen.dart';
@@ -54,6 +55,9 @@ abstract final class AppRoutes {
   /// Onglets de la barre de navigation, avec [home] et [profil].
   static const publier = '/publier';
   static const trajets = '/trajets';
+
+  /// Recherche de trajets (TS32) : étapes puis résultats, connecté ou non.
+  static const recherche = '/recherche';
 
   /// Mes trajets juste après une publication (TS24) : la liste est
   /// rechargée et un message confirme la publication.
@@ -117,7 +121,7 @@ abstract final class AppRoutes {
 
   /// Routes accessibles sans être connecté.
   /// Toute route absente de cette liste est réservée aux membres connectés.
-  static const publiques = {login, onboarding};
+  static const publiques = {login, onboarding, recherche};
 
   /// Accueil correspondant au rôle du membre connecté.
   static String accueilPour(String? role) => switch (role) {
@@ -256,6 +260,12 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
             ),
           ),
         ],
+      ),
+      // Recherche de trajets (TS32), publique : le view model est partagé
+      // par toute l'appli (main.dart), pour garder les critères de l'accueil.
+      GoRoute(
+        path: AppRoutes.recherche,
+        builder: (context, state) => const RechercheTrajetsScreen(),
       ),
       // Formulaire de modification (TS15). Le profil à modifier est passé
       // par « extra » depuis l'écran Profil ; sans lui, retour au profil.

@@ -185,9 +185,15 @@ class TrajetExemple {
 /// fonctionnel du formulaire et deux exemples de trajets.
 class AccueilDestinationPage extends StatelessWidget {
   /// [onTrajet] : appelé quand on touche un exemple de trajet.
-  const AccueilDestinationPage({super.key, required this.onTrajet});
+  /// [onRechercher] : appelé quand on touche le formulaire (TS32).
+  const AccueilDestinationPage({
+    super.key,
+    required this.onTrajet,
+    this.onRechercher,
+  });
 
   final VoidCallback onTrajet;
+  final VoidCallback? onRechercher;
 
   /// Exemples affichés sous le formulaire.
   static const trajets = [
@@ -216,7 +222,7 @@ class AccueilDestinationPage extends StatelessWidget {
         const SizedBox(height: 8),
         const TitreOnboarding(debut: 'Choisissez votre destination !'),
         const Spacer(),
-        const _ApercuFormulaire(),
+        _ApercuFormulaire(onTap: onRechercher),
         const Spacer(flex: 2),
         for (final trajet in trajets) ...[
           _CarteTrajet(trajet: trajet, onTap: onTrajet),
@@ -228,9 +234,12 @@ class AccueilDestinationPage extends StatelessWidget {
   }
 }
 
-/// Aperçu figé du formulaire de recherche (pas de saisie possible).
+/// Aperçu du formulaire de recherche : le toucher ouvre la vraie recherche
+/// (TS32), sans être connecté.
 class _ApercuFormulaire extends StatelessWidget {
-  const _ApercuFormulaire();
+  const _ApercuFormulaire({this.onTap});
+
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -239,88 +248,93 @@ class _ApercuFormulaire extends StatelessWidget {
 
     return Semantics(
       label:
-          'Aperçu du formulaire de recherche : départ, campus d’arrivée, '
+          'Rechercher un trajet : départ, campus d’arrivée, '
           'date et nombre de places',
+      button: onTap != null,
+      onTap: onTap,
       excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(AppTheme.radius + 4),
-          border: Border.all(color: AppColors.border),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.textPrimary.withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Départ',
-              style: labelStyle?.copyWith(color: AppColors.primary),
-            ),
-            const SizedBox(height: 8),
-            const _ChampFige(
-              icone: Icon(
-                Icons.location_on_outlined,
-                size: 20,
-                color: AppColors.primary,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(AppTheme.radius + 4),
+            border: Border.all(color: AppColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.textPrimary.withValues(alpha: 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
               ),
-              valeur: 'Bidart, Pyrénées-Atlantiques',
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Arrivée',
-              style: labelStyle?.copyWith(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 8),
-            _ChampFige(
-              avecBordure: true,
-              icone: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: AppColors.textSecondary,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: const Icon(
-                  Icons.keyboard_double_arrow_right,
-                  size: 14,
-                  color: AppColors.white,
-                ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Départ',
+                style: labelStyle?.copyWith(color: AppColors.primary),
               ),
-              valeur: 'Campus Montaury',
-            ),
-            const SizedBox(height: 12),
-            const Row(
-              children: [
-                Expanded(
-                  child: _ChampFige(
-                    icone: Icon(
-                      Icons.calendar_today_outlined,
-                      size: 18,
-                      color: AppColors.textSecondary,
-                    ),
-                    valeur: 'Demain',
+              const SizedBox(height: 8),
+              const _ChampFige(
+                icone: Icon(
+                  Icons.location_on_outlined,
+                  size: 20,
+                  color: AppColors.primary,
+                ),
+                valeur: 'Bidart, Pyrénées-Atlantiques',
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Arrivée',
+                style: labelStyle?.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 8),
+              _ChampFige(
+                avecBordure: true,
+                icone: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: AppColors.textSecondary,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Icon(
+                    Icons.keyboard_double_arrow_right,
+                    size: 14,
+                    color: AppColors.white,
                   ),
                 ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: _ChampFige(
-                    icone: Icon(
-                      Icons.person_outline,
-                      size: 18,
-                      color: AppColors.textSecondary,
+                valeur: 'Campus Montaury',
+              ),
+              const SizedBox(height: 12),
+              const Row(
+                children: [
+                  Expanded(
+                    child: _ChampFige(
+                      icone: Icon(
+                        Icons.calendar_today_outlined,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
+                      valeur: 'Demain',
                     ),
-                    valeur: '1 place',
                   ),
-                ),
-              ],
-            ),
-          ],
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: _ChampFige(
+                      icone: Icon(
+                        Icons.person_outline,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
+                      valeur: '1 place',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
