@@ -105,20 +105,17 @@ class TrajetReserve {
       campusArrivee == null ? villeArrivee : 'Campus $campusArrivee';
 
   /// Première lettre du prénom, quand il n'y a pas de photo.
-  String get initiale => prenomConducteur.isEmpty
-      ? '?'
-      : prenomConducteur[0].toUpperCase();
+  String get initiale =>
+      prenomConducteur.isEmpty ? '?' : prenomConducteur[0].toUpperCase();
 
   factory TrajetReserve.fromJson(Map<String, dynamic> json) {
     final conducteur = json['conducteur'] as Map<String, dynamic>;
     return TrajetReserve(
       idTrajet: json['id_trajet'] as int,
-      dateHeureDepart: DateTime.parse(
-        json['date_heure_depart'] as String,
-      ).toLocal(),
-      dateHeureArrivee: DateTime.parse(
-        json['date_heure_arrivee'] as String,
-      ).toLocal(),
+      dateHeureDepart: DateTime.parse(json['date_heure_depart'] as String)
+          .toLocal(),
+      dateHeureArrivee: DateTime.parse(json['date_heure_arrivee'] as String)
+          .toLocal(),
       villeDepart: json['ville_depart'] as String,
       villeArrivee: json['ville_arrivee'] as String,
       statut: json['statut_trajet'] as String,

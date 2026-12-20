@@ -250,10 +250,7 @@ class CarteAVenir extends StatelessWidget {
                   ],
                 ),
               ),
-              if (bas case final bas?) ...[
-                const SizedBox(height: 12),
-                bas,
-              ],
+              if (bas case final bas?) ...[const SizedBox(height: 12), bas],
             ],
           ),
         ),

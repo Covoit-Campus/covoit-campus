@@ -114,9 +114,7 @@ void main() {
     expect(find.text('Annulé'), findsOneWidget);
   });
 
-  testWidgets('À venir vide mais des trajets passés : message', (
-    tester,
-  ) async {
+  testWidgets('À venir vide mais des trajets passés : message', (tester) async {
     await afficher(tester, [
       () async => PageMesTrajets(
         trajets: [trajet(1, statut: MonTrajet.statutTermine)],

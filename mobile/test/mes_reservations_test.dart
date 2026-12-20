@@ -375,7 +375,9 @@ void main() {
   testWidgets('détail : Voir le trajet ouvre le détail du trajet', (
     tester,
   ) async {
-    await afficher(tester, [() async => page([reservation(4)])]);
+    await afficher(tester, [
+      () async => page([reservation(4)]),
+    ]);
 
     await tester.tap(find.text('Bidart'));
     await tester.pumpAndSettle();
