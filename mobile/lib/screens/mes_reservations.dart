@@ -155,6 +155,13 @@ class _Liste extends StatelessWidget {
           separatorBuilder: (context, index) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             if (index == reservations.length) {
+              // bas de la liste visible (liste courte comprise) : page
+              // suivante, sauf apres un echec (on attend un defilement)
+              if (!vm.erreurSuite) {
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => vm.chargerSuite(),
+                );
+              }
               return const Center(
                 child: Padding(
                   padding: EdgeInsets.all(8),

@@ -243,20 +243,52 @@ void main() {
     expect(find.text('Trajet annulé'), findsOneWidget);
   });
 
-  testWidgets('Passés charge la page suivante si la première est à venir', (
+  testWidgets('liste courte : la page suivante est chargée toute seule', (
     tester,
   ) async {
     final service = await afficher(tester, [
       () async => page([reservation(1)], derniere: false),
       () async => page([reservation(2, aVenir: false, depart: 'Pau')]),
     ]);
-    expect(service.pagesDemandees, [1]);
+    // le bas de la liste est visible sans defiler
+    expect(service.pagesDemandees, [1, 2]);
+    expect(find.text('Pau'), findsNothing);
 
     await tester.tap(find.text('Passés'));
     await tester.pumpAndSettle();
 
     expect(service.pagesDemandees, [1, 2]);
     expect(find.text('Pau'), findsOneWidget);
+  });
+
+  test('Passés demande la page suivante si besoin', () async {
+    final service = FauxReservationService([
+      () async => page([reservation(1)], derniere: false),
+      () async => page([reservation(2, aVenir: false, depart: 'Pau')]),
+    ]);
+    final vm = MesReservationsViewModel(service);
+    await vm.charger();
+    expect(service.pagesDemandees, [1]);
+
+    vm.afficherPasses(true);
+    await pumpEventQueue();
+
+    expect(service.pagesDemandees, [1, 2]);
+    expect(vm.reservations.single.trajet.villeDepart, 'Pau');
+  });
+
+  test('échec de la page suivante : erreurSuite, la liste reste', () async {
+    final service = FauxReservationService([
+      () async => page([reservation(1)], derniere: false),
+      () async => throw ApiException(null, 'Serveur injoignable.'),
+    ]);
+    final vm = MesReservationsViewModel(service);
+    await vm.charger();
+    await vm.chargerSuite();
+
+    expect(vm.erreurSuite, isTrue);
+    expect(vm.reservations, hasLength(1));
+    expect(vm.etat, MesReservationsEtat.succes);
   });
 
   testWidgets('À venir vide mais des passées : message sans rechargement', (

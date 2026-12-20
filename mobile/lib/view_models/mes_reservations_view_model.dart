@@ -21,6 +21,7 @@ class MesReservationsViewModel extends ChangeNotifier {
   int _page = 0;
   bool _derniere = false;
   bool _chargeSuite = false;
+  bool _erreurSuite = false;
   bool _passes = false;
 
   MesReservationsEtat get etat => _etat;
@@ -42,6 +43,10 @@ class MesReservationsViewModel extends ChangeNotifier {
   bool get aUneSuite =>
       !_derniere && (_passes || _reservations.every((r) => r.aVenir));
   bool get chargeSuite => _chargeSuite;
+
+  /// Vrai si la dernière page suivante n'a pas pu être chargée : on attend
+  /// alors un défilement pour réessayer.
+  bool get erreurSuite => _erreurSuite;
 
   /// Change de bouton. Les passées viennent après toutes les à venir : si
   /// aucune n'est encore chargée, la page suivante est demandée tout de suite.
@@ -90,6 +95,7 @@ class MesReservationsViewModel extends ChangeNotifier {
       return;
     }
     _chargeSuite = true;
+    _erreurSuite = false;
     notifyListeners();
 
     var ok = false;
@@ -101,6 +107,7 @@ class MesReservationsViewModel extends ChangeNotifier {
       ok = true;
     } catch (_) {
       // la liste deja chargee reste a l'ecran
+      _erreurSuite = true;
     }
     _chargeSuite = false;
     notifyListeners();
