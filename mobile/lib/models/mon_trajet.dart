@@ -46,6 +46,10 @@ class MonTrajet {
   /// Trajet publié sans place libre : badge « Complet » (maquette 33).
   bool get complet => statut == statutPublie && placesLibres == 0;
 
+  /// Trajet publié pas encore parti : onglet « À venir ».
+  bool get aVenir =>
+      statut == statutPublie && dateHeureDepart.isAfter(DateTime.now());
+
   factory MonTrajet.fromJson(Map<String, dynamic> json) => MonTrajet(
     idTrajet: json['id_trajet'] as int,
     dateHeureDepart: DateTime.parse(json['date_heure_depart'] as String)

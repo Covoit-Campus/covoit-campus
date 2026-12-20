@@ -7,6 +7,7 @@ import '../router/app_router.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_messages.dart';
 import '../view_models/mes_trajets_view_model.dart';
+import '../widgets/liste_a_venir.dart';
 import 'mes_reservations.dart';
 
 /// Écran « Mes trajets » (US09, maquette 33), ouvert par l'onglet Trajets.
@@ -63,7 +64,8 @@ class _MesTrajetsScreenState extends State<MesTrajetsScreen> {
   }
 }
 
-/// Trajets publiés, avec chargement, erreur et liste vide (A1).
+/// Onglet « Conducteur » : trajets publiés, « À venir » ou « Passés ». Même
+/// écran que l'onglet « Passager », du point de vue du conducteur.
 class _ListeConducteur extends StatelessWidget {
   const _ListeConducteur();
 
@@ -71,70 +73,24 @@ class _ListeConducteur extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<MesTrajetsViewModel>();
 
-    return switch (vm.etat) {
-      MesTrajetsEtat.chargement => const Center(
-        child: CircularProgressIndicator(
-          semanticsLabel: 'Chargement de vos trajets',
-        ),
+    return ListeAVenir<MonTrajet>(
+      vm: vm,
+      chargement: 'Chargement de vos trajets',
+      aucun: const _AucunTrajet(),
+      aucunAVenir: "Vous n'avez aucun trajet à venir.",
+      aucunPasse: "Vous n'avez pas encore de trajet passé.",
+      carte: (context, trajet) => CarteMonTrajet(
+        trajet: trajet,
+        // A2 : ouvre le detail du trajet (US15)
+        onTap: () async {
+          final modifie = await context.push<Object?>(
+            AppRoutes.trajetDe(trajet.idTrajet),
+            extra: trajet,
+          );
+          if (modifie == true && context.mounted) await vm.charger();
+        },
       ),
-      MesTrajetsEtat.erreur => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ErrorMessage(vm.messageErreur ?? 'Une erreur est survenue.'),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: vm.reessayer,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Réessayer'),
-              ),
-            ],
-          ),
-        ),
-      ),
-      MesTrajetsEtat.succes when vm.trajets.isEmpty => const _AucunTrajet(),
-      MesTrajetsEtat.succes => RefreshIndicator(
-        onRefresh: vm.charger,
-        child: NotificationListener<ScrollNotification>(
-          // page suivante quand on arrive pres du bas de la liste
-          onNotification: (notification) {
-            if (notification.metrics.extentAfter < 300) vm.chargerSuite();
-            return false;
-          },
-          child: ListView.separated(
-            // marge du bas pour ne pas cacher la derniere carte sous le bouton +
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-            itemCount: vm.trajets.length + (vm.aUneSuite ? 1 : 0),
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              if (index == vm.trajets.length) {
-                return const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(8),
-                    child: CircularProgressIndicator(),
-                  ),
-                );
-              }
-              final trajet = vm.trajets[index];
-              return CarteMonTrajet(
-                trajet: trajet,
-                // A2 : ouvre le detail du trajet (US15)
-                onTap: () async {
-                  final modifie = await context.push<Object?>(
-                    AppRoutes.trajetDe(trajet.idTrajet),
-                    extra: trajet,
-                  );
-                  if (modifie == true && context.mounted) await vm.charger();
-                },
-              );
-            },
-          ),
-        ),
-      ),
-    };
+    );
   }
 }
 
@@ -185,7 +141,8 @@ class _AucunTrajet extends StatelessWidget {
   }
 }
 
-/// Une carte de la liste : statut, trajet, date, passagers et places restantes.
+/// Une carte de la liste, comme celle d'une réservation : date, statut,
+/// trajet, passagers confirmés et places restantes.
 class CarteMonTrajet extends StatelessWidget {
   const CarteMonTrajet({super.key, required this.trajet, this.onTap});
 
@@ -194,92 +151,54 @@ class CarteMonTrajet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final confirmes = _confirmes(trajet);
+    final places = _places(trajet);
 
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Badge(trajet: trajet),
-              const SizedBox(height: 8),
-              Semantics(
-                label: 'De ${trajet.depart} à ${trajet.arrivee}',
-                excludeSemantics: true,
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 6,
-                  children: [
-                    Text(
-                      trajet.depart,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+    return CarteAVenir(
+      date: dateCourte(trajet.dateHeureDepart, DateTime.now()),
+      badge: _Badge(trajet: trajet),
+      depart: trajet.depart,
+      arrivee: trajet.arrivee,
+      onTap: onTap,
+      bas: confirmes == null && places == null
+          ? null
+          : Row(
+              children: [
+                if (trajet.passagers.isNotEmpty) ...[
+                  _Bulles(passagers: trajet.passagers),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(child: Text(confirmes ?? '')),
+                if (places != null)
+                  Text(
+                    places,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
                     ),
-                    const Icon(
-                      Icons.arrow_forward,
-                      size: 16,
-                      color: AppColors.textPrimary,
-                    ),
-                    Text(
-                      trajet.arrivee,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                dateCourte(trajet.dateHeureDepart, DateTime.now()),
-                style: const TextStyle(color: AppColors.textSecondary),
-              ),
-              if (_pied(trajet) case final pied?) ...[
-                const Divider(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        pied,
-                        style: const TextStyle(color: AppColors.textSecondary),
-                      ),
-                    ),
-                    if (trajet.passagers.isNotEmpty)
-                      _Bulles(passagers: trajet.passagers),
-                  ],
-                ),
+                  ),
               ],
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 }
 
-/// Bas de la carte : passagers confirmés et, pour un trajet publié, places
-/// restantes. Rien pour un trajet annulé ou terminé sans passager.
-String? _pied(MonTrajet trajet) {
-  final confirmes = switch (trajet.nbPassagersConfirmes) {
+/// Passagers confirmés, rien s'il n'y en a pas.
+String? _confirmes(MonTrajet trajet) {
+  return switch (trajet.nbPassagersConfirmes) {
     0 => null,
     1 => '1 passager confirmé',
     final n => '$n passagers confirmés',
   };
-  final places = trajet.statut != MonTrajet.statutPublie || trajet.complet
-      ? null
-      : trajet.placesLibres > 1
-      ? '${trajet.placesLibres} places restantes'
-      : '1 place restante';
-
-  final morceaux = [?confirmes, ?places];
-  return morceaux.isEmpty ? null : morceaux.join(' • ');
 }
+
+/// Places restantes d'un trajet publié qui n'est pas complet.
+String? _places(MonTrajet trajet) =>
+    trajet.statut != MonTrajet.statutPublie || trajet.complet
+    ? null
+    : trajet.placesLibres > 1
+    ? '${trajet.placesLibres} places restantes'
+    : '1 place restante';
 
 /// Bulles des passagers confirmés, qui se chevauchent comme sur la maquette.
 /// Purement indicatives : on ne peut pas les toucher.
@@ -360,21 +279,7 @@ class _Badge extends StatelessWidget {
       _ => ('Actif', AppColors.primaryLight, AppColors.primary),
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: fond,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        libelle,
-        style: TextStyle(
-          color: texte,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
+    return BadgeEtat(libelle: libelle, fond: fond, couleur: texte);
   }
 }
 

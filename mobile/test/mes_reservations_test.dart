@@ -5,6 +5,7 @@ import 'package:covoit_campus/screens/mes_reservations.dart';
 import 'package:covoit_campus/services/api_client.dart';
 import 'package:covoit_campus/services/reservation_service.dart';
 import 'package:covoit_campus/theme/app_theme.dart';
+import 'package:covoit_campus/view_models/liste_a_venir_view_model.dart';
 import 'package:covoit_campus/view_models/mes_reservations_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -201,10 +202,8 @@ void main() {
     expect(find.text('Lucas'), findsNWidgets(2));
     // la passee n'est pas dans « À venir »
     expect(find.text('Biarritz'), findsNothing);
-    expect(
-      find.widgetWithText(OutlinedButton, 'Rechercher un trajet'),
-      findsOneWidget,
-    );
+    // pas de bouton en bas de la liste
+    expect(find.text('Rechercher un trajet'), findsNothing);
   });
 
   testWidgets('Passés affiche les réservations passées et leur état (63)', (
@@ -288,7 +287,7 @@ void main() {
 
     expect(vm.erreurSuite, isTrue);
     expect(vm.reservations, hasLength(1));
-    expect(vm.etat, MesReservationsEtat.succes);
+    expect(vm.etat, EtatListe.succes);
   });
 
   testWidgets('À venir vide mais des passées : message sans rechargement', (
