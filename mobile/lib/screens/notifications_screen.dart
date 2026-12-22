@@ -27,7 +27,12 @@ class NotificationsScreen extends StatelessWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Notifications'),
+            Text(
+              'Notifications',
+              style: textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             Text(
               'Vos alertes et rappels',
               style: textTheme.bodySmall?.copyWith(
