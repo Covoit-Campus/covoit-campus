@@ -124,6 +124,17 @@ class Utilisateur extends Authenticatable
     }
 
     /**
+     * Notifications recues (table notification, ecran Notifications). Pas notifications() :
+     * ce nom est deja pris par le trait Notifiable de Laravel.
+     *
+     * @return HasMany<Notification, $this>
+     */
+    public function notificationsRecues(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'id_utilisateur');
+    }
+
+    /**
      * Vrai si le compte peut utiliser l'appli (ni suspendu, ni banni).
      */
     public function estActif(): bool
