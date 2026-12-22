@@ -32,6 +32,9 @@ Sans `--seed`, aucun établissement n'est enregistré et toute connexion Keycloa
 | phpMyAdmin | http://localhost:8081 (root / root) |
 | Mails de test (Mailpit) | http://localhost:8025 |
 
+Les e-mails partent par la file d'attente : le service `queue` les envoie tout seul. Après un changement dans le code PHP, le relancer avec `docker compose restart queue`.
+Pour tester les notifications : `docker compose exec app php artisan notifications:essai test@etud.univ-pau.fr`, puis voir l'e-mail dans Mailpit.
+
 Pour tester l'API sans passer par Keycloak (en local seulement) :
 ```powershell
 curl -X POST http://localhost:8000/api/v1/dev/login

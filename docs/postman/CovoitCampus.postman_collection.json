@@ -981,6 +981,36 @@
           }
         },
         {
+          "name": "Mes réservations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me/reservations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "reservations"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Reservations du membre connecte (passager), et seulement les siennes, quel que soit leur etat (en attente, acceptee, refusee, annulee). Celles dont le trajet n'est pas encore parti d'abord (a_venir: true, du depart le plus proche au plus lointain), puis les passees (trajet parti, termine ou annule, de la plus recente a la plus ancienne). 20 par page : cocher page pour la suite. Chaque reservation : etat, nombre de places, lieu de montee (point de rendez-vous ou depart, avec l'heure) et trajet (lieux, campus, date et heure, statut, prenom et photo du conducteur). 200 (liste vide possible), 401 sans jeton."
+          }
+        },
+        {
           "name": "Passagers d'un trajet (conducteur)",
           "request": {
             "method": "GET",
@@ -1062,6 +1092,40 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "Mes notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/notifications",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Notifications du membre connecte, et seulement les siennes, la plus recente d'abord, 20 par page (cocher page pour la suite). est_lue donne l'etat avant l'appel (les non lues sont en gras dans l'appli), puis elles passent lues : relancer la requete pour le voir. meta.non_lues = nombre de non lues avant l'appel. Pour en creer une : php artisan notifications:essai test@etud.univ-pau.fr. 200 (liste vide possible), 401 sans jeton."
+          }
         }
       ]
     }

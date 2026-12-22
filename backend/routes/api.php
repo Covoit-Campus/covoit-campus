@@ -7,7 +7,9 @@ use App\Http\Controllers\Api\DevController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\ItineraireController;
 use App\Http\Controllers\Api\ItineraireTrajetController;
+use App\Http\Controllers\Api\MesReservationsController;
 use App\Http\Controllers\Api\MesTrajetsController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PassagersTrajetController;
 use App\Http\Controllers\Api\ProfilController;
 use App\Http\Controllers\Api\TrajetController;
@@ -47,6 +49,10 @@ Route::prefix('v1')->group(function () {
         Route::get('/me', [ProfilController::class, 'show']);
         Route::patch('/me', [ProfilController::class, 'update']);
         Route::get('/me/trajets', [MesTrajetsController::class, 'index']);
+        // reservations du membre (passager), a venir d'abord (TS51)
+        Route::get('/me/reservations', [MesReservationsController::class, 'index']);
+        // notifications du membre, marquees lues une fois renvoyees (TS39)
+        Route::get('/notifications', [NotificationController::class, 'index']);
         Route::post('/voitures', [VoitureController::class, 'store']);
         Route::get('/voitures/{plaque}', [VoitureController::class, 'show']);
         Route::post('/trajets', [TrajetController::class, 'store']);
