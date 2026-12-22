@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# valeurs du projet Firebase (TS40), voir firebase.example.json
+/firebase.json

@@ -35,6 +35,11 @@ Sans `--seed`, aucun établissement n'est enregistré et toute connexion Keycloa
 Les e-mails partent par la file d'attente : le service `queue` les envoie tout seul. Après un changement dans le code PHP, le relancer avec `docker compose restart queue`.
 Pour tester les notifications : `docker compose exec app php artisan notifications:essai test@etud.univ-pau.fr`, puis voir l'e-mail dans Mailpit.
 
+Notifications push (facultatif, sans Firebase l'appli marche sans push) :
+1. Dans le projet Firebase de l'équipe, télécharger la clé du compte de service et la poser dans `backend/storage/app/private/firebase.json` (jamais versionnée), puis mettre `FIREBASE_CREDENTIALS=storage/app/private/firebase.json` dans `backend/.env` et lancer `docker compose restart app queue`.
+2. Copier `mobile/firebase.example.json` en `mobile/firebase.json`, le remplir avec les valeurs de l'appli Android du projet Firebase, puis lancer `flutter run --dart-define-from-file=firebase.json` sur un émulateur avec Google Play.
+3. Se connecter dans l'appli, puis `notifications:essai` : la notification arrive sur l'émulateur et dans l'écran Notifications.
+
 Pour tester l'API sans passer par Keycloak (en local seulement) :
 ```powershell
 curl -X POST http://localhost:8000/api/v1/dev/login

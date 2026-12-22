@@ -18,6 +18,7 @@ class DevLoginTest extends TestCase
         $token = $this->postJson('/api/v1/dev/login')
             ->assertOk()
             ->assertJsonPath('utilisateur.email', 'test@etud.univ-pau.fr')
+            ->assertJsonPath('utilisateur.topic_push', 'dev-utilisateur-test')
             ->json('token');
 
         $this->withToken($token)

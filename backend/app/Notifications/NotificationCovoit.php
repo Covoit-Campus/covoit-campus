@@ -10,8 +10,8 @@ use Illuminate\Notifications\Notification;
  *
  * Une notification = une classe qui herite de celle-ci et donne son titre et son contenu.
  * Le canal CanalCovoit ecrit la ligne dans la table notification (ecran Notifications) et,
- * si avecEmail() renvoie vrai, met un e-mail en file d'attente. Le push FCM s'ajoute dans via()
- * (TS40).
+ * si avecEmail() renvoie vrai, met un e-mail en file d'attente. CanalPush envoie aussi la
+ * notification en push FCM quand Firebase est configure (TS40).
  *
  * Exemple pour une autre TS :
  *
@@ -66,6 +66,9 @@ abstract class NotificationCovoit extends Notification
      */
     public function via(Utilisateur $notifiable): array
     {
-        return [CanalCovoit::class];
+        // le push FCM s'ajoute seulement si Firebase est configure (TS40)
+        return CanalPush::actif()
+            ? [CanalCovoit::class, CanalPush::class]
+            : [CanalCovoit::class];
     }
 }

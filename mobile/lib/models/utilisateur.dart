@@ -6,6 +6,7 @@ class Utilisateur {
     required this.prenom,
     required this.email,
     this.role = roleMembre,
+    this.topicPush,
   });
 
   /// Rôle par défaut (valeur de role_utilisateur côté backend).
@@ -21,6 +22,9 @@ class Utilisateur {
   /// Rôle donné par le backend, utilisé pour choisir l'accueil.
   final String role;
 
+  /// Topic FCM du membre (TS40), null si le backend ne le donne pas.
+  final String? topicPush;
+
   String get nomComplet => '$prenom $nom';
 
   /// Accepte les deux formats du backend :
@@ -33,6 +37,7 @@ class Utilisateur {
       prenom: json['prenom'] as String,
       email: (json['email'] ?? json['email_universitaire']) as String,
       role: json['role_utilisateur'] as String? ?? roleMembre,
+      topicPush: json['topic_push'] as String?,
     );
   }
 }

@@ -22,6 +22,7 @@ import '../screens/passagers_screen.dart';
 import '../screens/modifier_profil_screen.dart';
 import '../screens/modifier_trajet_screen.dart';
 import '../screens/navigation_screen.dart';
+import '../screens/notifications_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/parametres_screen.dart';
 import '../screens/profil_screen.dart';
@@ -32,6 +33,7 @@ import '../screens/supprimer_compte_screen.dart';
 import '../screens/vehicule_screen.dart';
 import '../services/api_client.dart';
 import '../services/itineraire_service.dart';
+import '../services/notification_service.dart';
 import '../services/profil_service.dart';
 import '../services/reservation_service.dart';
 import '../services/trajet_service.dart';
@@ -42,6 +44,7 @@ import '../view_models/detail_trajet_view_model.dart';
 import '../view_models/itineraire_trajet_view_model.dart';
 import '../view_models/mes_reservations_view_model.dart';
 import '../view_models/mes_trajets_view_model.dart';
+import '../view_models/notifications_view_model.dart';
 import '../view_models/passagers_view_model.dart';
 import '../view_models/modifier_profil_view_model.dart';
 import '../view_models/modifier_trajet_view_model.dart';
@@ -426,7 +429,16 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
         builder: (context, state) => const SupprimerCompteScreen(),
       ),
       aVenir(AppRoutes.aide, 'Aide & Support', 'à planifier'),
-      aVenir(AppRoutes.notifications, 'Notifications', 'à planifier'),
+      // ecran Notifications ouvert par la cloche de l'accueil (TS40)
+      GoRoute(
+        path: AppRoutes.notifications,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => NotificationsViewModel(
+            NotificationService(context.read<ApiClient>()),
+          )..charger(),
+          child: const NotificationsScreen(),
+        ),
+      ),
       // Administrateur d'établissement : /me donne le nom de son université.
       GoRoute(
         path: AppRoutes.adminEtablissement,

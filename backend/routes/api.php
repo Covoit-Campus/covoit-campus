@@ -45,7 +45,11 @@ Route::prefix('v1')->group(function () {
 
     // routes reservees aux membres connectes dont le compte est actif
     Route::middleware(['auth:sanctum', 'compte.actif'])->group(function () {
-        Route::get('/user', fn (Request $request) => $request->user());
+        // topic_push : topic FCM du membre (TS40), donne seulement a lui-meme
+        Route::get('/user', fn (Request $request) => [
+            ...$request->user()->toArray(),
+            'topic_push' => $request->user()->identifiant_keycloak,
+        ]);
         Route::get('/me', [ProfilController::class, 'show']);
         Route::patch('/me', [ProfilController::class, 'update']);
         Route::get('/me/trajets', [MesTrajetsController::class, 'index']);
