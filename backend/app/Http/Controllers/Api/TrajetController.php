@@ -51,7 +51,7 @@ class TrajetController extends Controller
             ->where('statut_trajet', Trajet::STATUT_PUBLIE)
             // a venir, le jour demande, a partir de l'heure demandee
             ->where('date_heure_depart', '>=', $debut)
-            ->where('date_heure_depart', '<=', $debut->endOfDay())
+            ->where('date_heure_depart', '<=', $request->finJournee())
             ->where('nb_places_passagers_libres', '>=', $request->places())
             ->with(['campusDepart:id_campus,nom_campus', 'campusArrivee:id_campus,nom_campus']);
 
