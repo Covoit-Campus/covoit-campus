@@ -50,6 +50,7 @@ class DevController extends Controller
                 'prenom' => $utilisateur->prenom,
                 'email' => $utilisateur->email_universitaire,
                 'role_utilisateur' => $utilisateur->role_utilisateur,
+                'topic_push' => $utilisateur->identifiant_keycloak,
             ],
         ]);
     }
