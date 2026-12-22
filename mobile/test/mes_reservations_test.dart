@@ -340,7 +340,9 @@ void main() {
   });
 
   testWidgets('toucher une réservation ouvre son détail (A2)', (tester) async {
-    await afficher(tester, [() async => page([reservation(4)])]);
+    await afficher(tester, [
+      () async => page([reservation(4)]),
+    ]);
 
     await tester.tap(find.text('Bidart'));
     await tester.pumpAndSettle();

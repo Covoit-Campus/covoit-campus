@@ -537,12 +537,14 @@ void main() {
     testWidgets('demande en attente : bandeau, montée au départ', (
       tester,
     ) async {
-      await afficher(tester, [
-        () async => trajetDemo(placesLibres: 0),
-      ], reservation: reservationDemo(
-        statut: MaReservation.statutEnAttente,
-        auDepart: true,
-      ));
+      await afficher(
+        tester,
+        [() async => trajetDemo(placesLibres: 0)],
+        reservation: reservationDemo(
+          statut: MaReservation.statutEnAttente,
+          auDepart: true,
+        ),
+      );
 
       expect(find.text('En attente'), findsOneWidget);
       expect(
