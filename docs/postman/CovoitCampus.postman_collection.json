@@ -1094,6 +1094,40 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "Mes notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/notifications",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Notifications du membre connecte, et seulement les siennes, la plus recente d'abord, 20 par page (cocher page pour la suite). est_lue donne l'etat avant l'appel (les non lues sont en gras dans l'appli), puis elles passent lues : relancer la requete pour le voir. meta.non_lues = nombre de non lues avant l'appel. Pour en creer une : php artisan notifications:essai test@etud.univ-pau.fr. 200 (liste vide possible), 401 sans jeton."
+          }
+        }
+      ]
     }
   ]
 }
