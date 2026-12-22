@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../models/ma_reservation.dart';
 import '../models/mon_trajet.dart';
 import '../models/passager.dart';
 import '../models/trajet_detail.dart';
@@ -10,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_messages.dart';
 import '../view_models/detail_trajet_view_model.dart';
 import '../widgets/carte_trajet.dart';
+import 'mes_reservations.dart' show BadgeReservation;
 
 /// Écran « Détail du trajet » (US15, scénario 3.5.15).
 ///
@@ -18,11 +20,23 @@ import '../widgets/carte_trajet.dart';
 /// conducteur et « Réserver ce trajet ». Le conducteur (`est_conducteur`)
 /// voit à la place ses passagers confirmés, les demandes de réservation et
 /// les boutons « Modifier le trajet » et « Annuler le trajet ».
+///
+/// Ouvert depuis l'onglet « Passager » de Mes trajets (US17), avec
+/// [reservation] : même écran du point de vue du passager, avec l'état de sa
+/// réservation, l'endroit où il monte et « Annuler ma réservation » (A2).
 class DetailTrajetScreen extends StatelessWidget {
-  const DetailTrajetScreen({super.key, this.avecFondDeCarte = true});
+  const DetailTrajetScreen({
+    super.key,
+    this.avecFondDeCarte = true,
+    this.reservation,
+  });
 
   /// false seulement dans les tests : pas de téléchargement de tuiles.
   final bool avecFondDeCarte;
+
+  /// Réservation du membre sur ce trajet, quand il vient de « Mes
+  /// réservations ».
+  final MaReservation? reservation;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +54,11 @@ class DetailTrajetScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(
-            trajet?.estConducteur == true ? 'Mon trajet' : 'Détail du trajet',
+            reservation != null
+                ? 'Ma réservation'
+                : trajet?.estConducteur == true
+                ? 'Mon trajet'
+                : 'Détail du trajet',
           ),
         ),
         body: vm.etat == DetailTrajetEtat.erreur
@@ -55,11 +73,12 @@ class DetailTrajetScreen extends StatelessWidget {
                 trajet: trajet,
                 vm: vm,
                 avecFondDeCarte: avecFondDeCarte,
+                reservation: reservation,
               ),
         // toujours visibles en bas, meme quand le detail defile
         bottomNavigationBar: trajet == null
             ? null
-            : _BoutonsDuBas(trajet: trajet),
+            : _BoutonsDuBas(trajet: trajet, reservation: reservation),
       ),
     );
   }
@@ -102,21 +121,24 @@ class _Erreur extends StatelessWidget {
   }
 }
 
-/// Contenu du détail, commun au membre et au conducteur.
+/// Contenu du détail, commun au membre, au passager et au conducteur.
 class _VueTrajet extends StatelessWidget {
   const _VueTrajet({
     required this.trajet,
     required this.vm,
     required this.avecFondDeCarte,
+    this.reservation,
   });
 
   final TrajetDetail trajet;
   final DetailTrajetViewModel vm;
   final bool avecFondDeCarte;
+  final MaReservation? reservation;
 
   @override
   Widget build(BuildContext context) {
     final conducteur = trajet.estConducteur;
+    final reservation = this.reservation;
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
@@ -128,8 +150,8 @@ class _VueTrajet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 10,
             children: [
-              ?_BandeauStatut.pour(trajet),
-              _CarteHoraires(trajet: trajet),
+              ?_BandeauStatut.pour(trajet, reservation: reservation),
+              _CarteHoraires(trajet: trajet, reservation: reservation),
               if (conducteur) ...[
                 _SectionPassagers(trajet: trajet, vm: vm),
                 // les demandes ne concernent qu'un trajet encore publie
@@ -144,7 +166,15 @@ class _VueTrajet extends StatelessWidget {
               ] else
                 _CarteConducteur(conducteur: trajet.conducteur),
               _CarteVehicule(voiture: trajet.voiture),
-              _CartePlaces(trajet: trajet),
+              // le passager voit ses places, pas celles qui restent
+              if (reservation != null)
+                _Tuile(
+                  icone: Icons.event_seat_outlined,
+                  titre: reservation.placesReservees,
+                  sousTitre: 'Votre réservation',
+                )
+              else
+                _CartePlaces(trajet: trajet),
             ],
           ),
         ),
@@ -335,14 +365,29 @@ Future<void> _modifier(BuildContext context, TrajetDetail trajet) async {
 /// « Annuler le trajet » pour le conducteur. Rien si le trajet n'est plus
 /// publié, ou s'il est complet pour un membre.
 class _BoutonsDuBas extends StatelessWidget {
-  const _BoutonsDuBas({required this.trajet});
+  const _BoutonsDuBas({required this.trajet, this.reservation});
 
   final TrajetDetail trajet;
+  final MaReservation? reservation;
 
   @override
   Widget build(BuildContext context) {
     final id = trajet.idTrajet;
+    final reservation = this.reservation;
     final boutons = <Widget>[
+      // passager : seulement l'annulation de sa reservation (A2, US18)
+      if (reservation != null && reservation.annulable)
+        OutlinedButton(
+          onPressed: () => context.push(
+            AppRoutes.annulerReservationDe(reservation.idReservation),
+            extra: reservation,
+          ),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.errorText,
+            side: const BorderSide(color: AppColors.errorLight),
+          ),
+          child: const Text('Annuler ma réservation'),
+        ),
       if (trajet.publie && trajet.estConducteur) ...[
         OutlinedButton(
           onPressed: () => _modifier(context, trajet),
@@ -357,7 +402,10 @@ class _BoutonsDuBas extends StatelessWidget {
           child: const Text('Annuler le trajet'),
         ),
       ],
-      if (trajet.publie && !trajet.complet && !trajet.estConducteur)
+      if (trajet.publie &&
+          !trajet.complet &&
+          !trajet.estConducteur &&
+          reservation == null)
         FilledButton(
           onPressed: () => context.push(AppRoutes.reserverDe(id)),
           child: const Text('Réserver ce trajet'),
@@ -395,8 +443,12 @@ class _BandeauStatut extends StatelessWidget {
   final Color fond;
   final Color texte;
 
-  /// null pour un trajet publié avec des places libres.
-  static _BandeauStatut? pour(TrajetDetail trajet) {
+  /// null pour un trajet publié avec des places libres. Pour un passager,
+  /// l'état de sa demande remplace « complet » (maquette 62).
+  static _BandeauStatut? pour(
+    TrajetDetail trajet, {
+    MaReservation? reservation,
+  }) {
     if (trajet.annule) {
       return const _BandeauStatut(
         'Ce trajet a été annulé.',
@@ -412,6 +464,29 @@ class _BandeauStatut extends StatelessWidget {
         AppColors.border,
         AppColors.textPrimary,
       );
+    }
+    if (reservation != null) {
+      return switch (reservation.statut) {
+        MaReservation.statutEnAttente => const _BandeauStatut(
+          "Demande envoyée : le conducteur doit encore l'accepter.",
+          Icons.hourglass_empty,
+          AppColors.warningLight,
+          AppColors.warning,
+        ),
+        MaReservation.statutRefusee => const _BandeauStatut(
+          'Le conducteur a refusé votre demande. Cherchez un autre trajet.',
+          Icons.block,
+          AppColors.errorLight,
+          AppColors.errorText,
+        ),
+        MaReservation.statutAnnulee => const _BandeauStatut(
+          'Vous avez annulé cette réservation.',
+          Icons.cancel_outlined,
+          AppColors.border,
+          AppColors.textPrimary,
+        ),
+        _ => null,
+      };
     }
     if (trajet.complet) {
       return const _BandeauStatut(
@@ -500,23 +575,30 @@ class _ApercuCarte extends StatelessWidget {
 
 /// Date, horaires, départ, points de rendez-vous et arrivée (maquette 55).
 class _CarteHoraires extends StatelessWidget {
-  const _CarteHoraires({required this.trajet});
+  const _CarteHoraires({required this.trajet, this.reservation});
 
   final TrajetDetail trajet;
+  final MaReservation? reservation;
 
   @override
   Widget build(BuildContext context) {
+    final montee = reservation?.lieuMontee;
     final etapes = [
       _Etape(
         heure: trajet.dateHeureDepart,
         titre: trajet.depart.nom,
         detail: trajet.depart.adresse,
+        montee: montee?.auDepart ?? false,
       ),
       for (final point in trajet.pointsRendezVous)
         _Etape(
           heure: point.heurePassage,
           titre: 'Point de rendez-vous ${point.ordre}',
           detail: point.adresse,
+          montee:
+              montee != null &&
+              !montee.auDepart &&
+              montee.adresse == point.adresse,
         ),
       _Etape(
         heure: trajet.dateHeureArrivee,
@@ -540,8 +622,12 @@ class _CarteHoraires extends StatelessWidget {
                     texte: dateLongue(trajet.dateHeureDepart),
                   ),
                 ),
-                // le conducteur voit le statut comme dans « Mes trajets »
-                if (trajet.estConducteur) _Pastille.statut(trajet),
+                // le conducteur voit le statut comme dans « Mes trajets »,
+                // le passager celui de sa reservation
+                if (reservation case final r?)
+                  BadgeReservation(reservation: r)
+                else if (trajet.estConducteur)
+                  _Pastille.statut(trajet),
               ],
             ),
             const SizedBox(height: 12),
@@ -552,7 +638,9 @@ class _CarteHoraires extends StatelessWidget {
                 derniere: i == etapes.length - 1,
               ),
             // le passager comprend qu'il peut monter ailleurs qu'au depart
-            if (trajet.pointsRendezVous.isNotEmpty && !trajet.estConducteur)
+            if (trajet.pointsRendezVous.isNotEmpty &&
+                !trajet.estConducteur &&
+                reservation == null)
               const Padding(
                 padding: EdgeInsets.only(top: 4),
                 child: Text(
@@ -578,11 +666,15 @@ class _Etape {
     required this.heure,
     required this.titre,
     required this.detail,
+    this.montee = false,
   });
 
   final DateTime? heure;
   final String titre;
   final String detail;
+
+  /// Vrai si le passager monte ici (sa réservation).
+  final bool montee;
 }
 
 /// Une étape de la frise : pastille verte, trait vers l'étape suivante.
@@ -657,6 +749,18 @@ class _LigneEtape extends StatelessWidget {
                       fontSize: 13,
                     ),
                   ),
+                  if (etape.montee)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Vous montez ici',
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
