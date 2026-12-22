@@ -26,6 +26,8 @@ class FauxTrajetService implements TrajetService {
   }
 }
 
+final dans2Jours = DateTime.now().add(const Duration(days: 2));
+
 MonTrajet trajet(
   int id, {
   String statut = MonTrajet.statutPublie,
@@ -33,7 +35,8 @@ MonTrajet trajet(
   String depart = 'Bidart',
 }) => MonTrajet(
   idTrajet: id,
-  dateHeureDepart: DateTime(2026, 12, 18, 8, 30),
+  // dans deux jours : le trajet publie est « à venir »
+  dateHeureDepart: dans2Jours,
   villeDepart: depart,
   villeArrivee: 'Anglet',
   placesLibres: places,
@@ -100,8 +103,27 @@ void main() {
     expect(find.text('Actif'), findsOneWidget);
     expect(find.text('2 places restantes'), findsOneWidget);
     expect(find.text('Complet'), findsOneWidget);
+    // termines et annules : dans « Passés »
+    expect(find.text('Terminé'), findsNothing);
+
+    await tester.tap(find.text('Passés'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bidart'), findsNothing);
     expect(find.text('Terminé'), findsOneWidget);
     expect(find.text('Annulé'), findsOneWidget);
+  });
+
+  testWidgets('À venir vide mais des trajets passés : message', (tester) async {
+    await afficher(tester, [
+      () async => PageMesTrajets(
+        trajets: [trajet(1, statut: MonTrajet.statutTermine)],
+        derniere: true,
+      ),
+    ]);
+
+    expect(find.text("Vous n'avez aucun trajet à venir."), findsOneWidget);
+    expect(find.text("Vous n'avez publié aucun trajet."), findsNothing);
   });
 
   testWidgets('campus, passagers confirmés et bulles (maquette 33)', (
@@ -112,7 +134,7 @@ void main() {
         trajets: [
           MonTrajet(
             idTrajet: 1,
-            dateHeureDepart: DateTime(2026, 12, 18, 8, 30),
+            dateHeureDepart: dans2Jours,
             villeDepart: 'Bidart',
             villeArrivee: 'Anglet',
             campusArrivee: 'Montaury',
@@ -130,10 +152,8 @@ void main() {
     ]);
 
     expect(find.text('Campus Montaury'), findsOneWidget);
-    expect(
-      find.text('2 passagers confirmés • 1 place restante'),
-      findsOneWidget,
-    );
+    expect(find.text('2 passagers confirmés'), findsOneWidget);
+    expect(find.text('1 place restante'), findsOneWidget);
     // une bulle par passager, avec l'initiale quand il n'y a pas de photo
     expect(find.byType(CircleAvatar), findsNWidgets(2));
     expect(find.text('S'), findsOneWidget);

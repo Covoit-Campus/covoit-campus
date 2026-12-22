@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../models/ma_reservation.dart';
 import '../models/profil.dart';
 import '../models/trajet_detail.dart';
 import '../models/utilisateur.dart';
@@ -11,6 +12,7 @@ import '../screens/admin/admin_accueil_screen.dart';
 import '../screens/admin/admin_etablissement_accueil_screen.dart';
 import '../screens/ajouter_vehicule_screen.dart';
 import '../screens/connexion/connexion_screen.dart';
+import '../screens/detail_reservation_screen.dart';
 import '../screens/detail_trajet_screen.dart';
 import '../screens/devenir_conducteur_screen.dart';
 import '../screens/home_screen.dart';
@@ -33,12 +35,14 @@ import '../services/api_client.dart';
 import '../services/itineraire_service.dart';
 import '../services/notification_service.dart';
 import '../services/profil_service.dart';
+import '../services/reservation_service.dart';
 import '../services/trajet_service.dart';
 import '../services/vehicule_service.dart';
 import '../view_models/ajouter_vehicule_view_model.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/detail_trajet_view_model.dart';
 import '../view_models/itineraire_trajet_view_model.dart';
+import '../view_models/mes_reservations_view_model.dart';
 import '../view_models/mes_trajets_view_model.dart';
 import '../view_models/notifications_view_model.dart';
 import '../view_models/passagers_view_model.dart';
@@ -87,6 +91,16 @@ abstract final class AppRoutes {
   static const demandes = 'demandes'; // Sprint 3
   static String demandesDe(int id) => '/trajets/$id/$demandes';
   static const messages = '/messages';
+
+  /// Détail d'une réservation (US17, TS52), ouvert depuis l'onglet
+  /// « Passager » de Mes trajets ; la réservation est passée par « extra ».
+  static const reservation = '/reservations/:id';
+  static String reservationDe(int id) => '/reservations/$id';
+
+  /// Annulation d'une réservation (US18, TS50), sous-route de [reservation].
+  static const annulerReservation = 'annuler';
+  static String annulerReservationDe(int id) =>
+      '/reservations/$id/$annulerReservation';
 
   /// Présentation du service (US01), accessible connecté ou non.
   static const onboarding = '/onboarding';
@@ -231,11 +245,21 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
             // rechargée après chaque publication (adresse différente).
             GoRoute(
               path: AppRoutes.trajets,
-              builder: (context, state) => ChangeNotifierProvider(
+              builder: (context, state) => MultiProvider(
                 key: ValueKey(state.uri.toString()),
-                create: (context) => MesTrajetsViewModel(
-                  TrajetService(context.read<ApiClient>()),
-                )..charger(),
+                providers: [
+                  ChangeNotifierProvider(
+                    create: (context) => MesTrajetsViewModel(
+                      TrajetService(context.read<ApiClient>()),
+                    )..charger(),
+                  ),
+                  // onglet Passager (TS52) : charge a la premiere ouverture
+                  ChangeNotifierProvider(
+                    create: (context) => MesReservationsViewModel(
+                      ReservationService(context.read<ApiClient>()),
+                    )..charger(),
+                  ),
+                ],
                 child: MesTrajetsScreen(
                   vientDePublier: state.uri.queryParameters.containsKey(
                     'publie',
@@ -375,6 +399,22 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
           aVenir(AppRoutes.annulerTrajet, 'Annuler le trajet', 'TS30'),
           aVenir(AppRoutes.reserver, 'Réserver ce trajet', 'Sprint 3'),
           aVenir(AppRoutes.demandes, 'Demandes de réservation', 'Sprint 3'),
+        ],
+      ),
+      // Détail d'une réservation (TS52). Sans la réservation passée par la
+      // liste (lien direct), retour à Mes trajets.
+      GoRoute(
+        path: AppRoutes.reservation,
+        redirect: (context, state) =>
+            state.extra is MaReservation ? null : AppRoutes.trajets,
+        builder: (context, state) =>
+            DetailReservationScreen(reservation: state.extra! as MaReservation),
+        routes: [
+          aVenir(
+            AppRoutes.annulerReservation,
+            'Annuler la réservation',
+            'TS50',
+          ),
         ],
       ),
       aVenir(AppRoutes.avis, 'Mes avis', 'à planifier'),
