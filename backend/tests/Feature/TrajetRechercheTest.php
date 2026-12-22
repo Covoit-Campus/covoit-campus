@@ -8,6 +8,7 @@ use App\Models\Trajet;
 use App\Models\Utilisateur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -147,10 +148,12 @@ class TrajetRechercheTest extends TestCase
     public function test_vers_un_campus_par_heure_d_arrivee(): void
     {
         Sanctum::actingAs(Utilisateur::factory()->create());
-        $demain = now()->addDay();
+        $demain = now()->addDay()->toDateString();
+        // heures de Paris, enregistrees en UTC comme quand l'appli publie
+        $paris = fn (string $heure) => Carbon::parse($demain.' '.$heure, 'Europe/Paris')->utc();
         $trajet = fn (string $depart, string $arrivee) => Trajet::factory()->create([
-            'date_heure_depart' => $demain->copy()->setTimeFromTimeString($depart),
-            'date_heure_arrivee' => $demain->copy()->setTimeFromTimeString($arrivee),
+            'date_heure_depart' => $paris($depart),
+            'date_heure_arrivee' => $paris($arrivee),
         ]);
         $juste = $trajet('07:35', '07:55');
         $tot = $trajet('07:10', '07:30');
@@ -159,6 +162,22 @@ class TrajetRechercheTest extends TestCase
 
         // cours a 8h : le trajet qui arrive le plus pres de 8h d'abord
         $this->assertSame([$juste->id_trajet, $tot->id_trajet], $this->idsTrouves($this->rechercher(['heure_arrivee' => '08:00'])));
+    }
+
+    public function test_l_heure_saisie_est_celle_de_paris(): void
+    {
+        Sanctum::actingAs(Utilisateur::factory()->create());
+        // hiver : Paris = UTC+1 ; l'appli a publie un depart a 17h20 heure de Paris (16h20 UTC)
+        $demain = now()->addDay()->toDateString();
+        $trajet = Trajet::factory()->create([
+            'date_heure_depart' => Carbon::parse($demain.' 17:20', 'Europe/Paris')->utc(),
+            'date_heure_arrivee' => Carbon::parse($demain.' 17:40', 'Europe/Paris')->utc(),
+        ]);
+
+        // fin de cours a 17h15 heure de Paris : le trajet de 17h20 est propose
+        $this->assertSame([$trajet->id_trajet], $this->idsTrouves($this->rechercher(['heure' => '17:15'])));
+        // a 17h30 il est deja parti
+        $this->assertSame([], $this->idsTrouves($this->rechercher(['heure' => '17:30'])));
     }
 
     public function test_heure_de_depart_et_d_arrivee_ensemble_donnent_422(): void

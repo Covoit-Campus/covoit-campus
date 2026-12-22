@@ -66,14 +66,38 @@ class RechercherTrajetsRequest extends FormRequest
 
     /**
      * Debut de la recherche : la date a l'heure demandee (minuit sinon), jamais avant maintenant.
+     * La date et l'heure sont celles du membre (heure de Paris), converties en UTC comme la base.
      */
     public function debut(): CarbonImmutable
     {
         $heure = $this->filled('heure') ? (string) $this->input('heure') : '00:00';
-        $debut = CarbonImmutable::createFromFormat('Y-m-d H:i', (string) $this->input('date').' '.$heure, (string) config('app.timezone'));
+        $debut = $this->instant($heure);
         $maintenant = CarbonImmutable::now();
 
-        return $debut instanceof CarbonImmutable && $debut->greaterThan($maintenant) ? $debut : $maintenant;
+        return $debut !== null && $debut->greaterThan($maintenant) ? $debut : $maintenant;
+    }
+
+    /**
+     * Fin de la journee demandee, a minuit heure de Paris (en UTC).
+     */
+    public function finJournee(): CarbonImmutable
+    {
+        return CarbonImmutable::parse((string) $this->input('date'), $this->fuseau())->endOfDay()->utc();
+    }
+
+    /**
+     * Date demandee a l'heure HH:MM du membre, convertie en UTC.
+     */
+    private function instant(string $heure): ?CarbonImmutable
+    {
+        $instant = CarbonImmutable::createFromFormat('Y-m-d H:i', (string) $this->input('date').' '.$heure, $this->fuseau());
+
+        return $instant instanceof CarbonImmutable ? $instant->utc() : null;
+    }
+
+    private function fuseau(): string
+    {
+        return (string) config('app.fuseau_membres');
     }
 
     /**
@@ -84,9 +108,8 @@ class RechercherTrajetsRequest extends FormRequest
         if (! $this->filled('heure_arrivee')) {
             return null;
         }
-        $arrivee = CarbonImmutable::createFromFormat('Y-m-d H:i', (string) $this->input('date').' '.(string) $this->input('heure_arrivee'), (string) config('app.timezone'));
 
-        return $arrivee instanceof CarbonImmutable ? $arrivee : null;
+        return $this->instant((string) $this->input('heure_arrivee'));
     }
 
     public function places(): int

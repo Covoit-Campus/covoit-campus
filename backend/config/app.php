@@ -67,6 +67,10 @@ return [
 
     'timezone' => 'UTC',
 
+    // fuseau des membres (Pays basque) : les dates et heures saisies dans l'appli (recherche) sont
+    // en heure de Paris, la base reste en UTC
+    'fuseau_membres' => env('APP_FUSEAU_MEMBRES', 'Europe/Paris'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
