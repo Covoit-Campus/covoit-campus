@@ -2,12 +2,27 @@ import 'dart:convert';
 
 import 'package:covoit_campus/services/api_client.dart';
 import 'package:covoit_campus/services/auth_service.dart';
+import 'package:covoit_campus/services/push_service.dart';
 import 'package:covoit_campus/services/token_storage.dart';
 import 'package:covoit_campus/view_models/auth_view_model.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+/// Retient les abonnements push demandés (TS40).
+class FauxPush extends PushService {
+  final appels = <String>[];
+
+  @override
+  Future<void> demarrer() async {}
+
+  @override
+  Future<void> abonner(String? topic) async => appels.add('abonner $topic');
+
+  @override
+  Future<void> desabonner() async => appels.add('desabonner');
+}
 
 void main() {
   late TokenStorage tokenStorage;
@@ -125,5 +140,42 @@ void main() {
     );
 
     expect(vm.messageDeconnexion, isNull);
+  });
+
+  test('push : abonné au topic à la connexion, désabonné au départ', () async {
+    final push = FauxPush();
+    final client = ApiClient(
+      tokenStorage: tokenStorage,
+      httpClient: MockClient((request) async {
+        if (request.url.path == '/api/v1/auth/logout') {
+          return http.Response('{"message":"ok"}', 200);
+        }
+        return http.Response(
+          jsonEncode({
+            'token': 'abc',
+            'utilisateur': {
+              'id': 1,
+              'nom': 'TEST',
+              'prenom': 'Utilisateur',
+              'email': 'test@etud.univ-pau.fr',
+              'topic_push': 'dev-utilisateur-test',
+            },
+          }),
+          200,
+        );
+      }),
+    );
+    final vm = AuthViewModel(
+      AuthService(client, tokenStorage),
+      client,
+      push: push,
+    );
+
+    await vm.loginDev();
+    expect(vm.utilisateur?.topicPush, 'dev-utilisateur-test');
+    expect(push.appels, ['abonner dev-utilisateur-test']);
+
+    await vm.logout();
+    expect(push.appels.last, 'desabonner');
   });
 }

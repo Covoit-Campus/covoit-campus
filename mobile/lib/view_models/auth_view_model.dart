@@ -3,13 +3,15 @@ import 'package:flutter/foundation.dart';
 import '../models/utilisateur.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
+import '../services/push_service.dart';
 
 enum AuthStatus { inconnu, connecte, deconnecte }
 
 /// État d'authentification de l'application.
 /// Utilisé par le router pour protéger les routes privées.
 class AuthViewModel extends ChangeNotifier {
-  AuthViewModel(this._authService, ApiClient apiClient) {
+  AuthViewModel(this._authService, ApiClient apiClient, {PushService? push})
+    : _push = push ?? PushService.inactif() {
     // Gestion globale des 401 : n'importe quel appel API refusé déconnecte.
     apiClient.onUnauthorized = _sessionExpiree;
   }
@@ -20,6 +22,9 @@ class AuthViewModel extends ChangeNotifier {
       'Votre session a expiré, reconnectez-vous.';
 
   final AuthService _authService;
+
+  /// Abonnement aux notifications push du membre connecté (TS40).
+  final PushService _push;
 
   AuthStatus _status = AuthStatus.inconnu;
   Utilisateur? _utilisateur;
@@ -121,9 +126,11 @@ class AuthViewModel extends ChangeNotifier {
     _messageDeconnexion = null;
     _status = AuthStatus.connecte;
     notifyListeners();
+    _push.abonner(utilisateur.topicPush);
   }
 
   void _setDeconnecte({String? message}) {
+    _push.desabonner();
     _utilisateur = null;
     _messageDeconnexion = message;
     _status = AuthStatus.deconnecte;

@@ -7,6 +7,7 @@ import 'router/app_router.dart';
 import 'services/api_client.dart';
 import 'services/auth_service.dart';
 import 'services/onboarding_storage.dart';
+import 'services/push_service.dart';
 import 'services/token_storage.dart';
 import 'services/trajet_service.dart';
 import 'theme/app_theme.dart';
@@ -19,9 +20,13 @@ Future<void> main() async {
 
   final tokenStorage = TokenStorage();
   final apiClient = ApiClient(tokenStorage: tokenStorage);
+  // Notifications push (TS40) : prêt avant la reprise de session.
+  final push = PushService();
+  await push.demarrer();
   final authViewModel = AuthViewModel(
     AuthService(apiClient, tokenStorage),
     apiClient,
+    push: push,
   )..init();
 
   // Lu avant le premier écran : le router sait tout de suite s'il faut
