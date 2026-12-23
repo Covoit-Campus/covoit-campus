@@ -981,6 +981,43 @@
           }
         },
         {
+          "name": "Réserver une place",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nb_places_reservees\": 1,\n  \"id_point_rdv\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/trajets/{{id_trajet}}/reservations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets",
+                "{{id_trajet}}",
+                "reservations"
+              ]
+            },
+            "description": "Demande de reservation du membre connecte sur un trajet. id_point_rdv : point de rendez-vous ou il monte (null ou absent : au depart). La demande est en attente, les places libres ne changent pas et le conducteur recoit une notification. 201 avec la reservation (meme format que Mes reservations), 401 sans jeton, 403 pour le conducteur du trajet, 404 trajet inconnu, 409 trop de places demandees, demande deja en cours ou trajet annule, termine ou deja parti, 422 nombre de places invalide ou point d'un autre trajet."
+          }
+        },
+        {
           "name": "Mes réservations",
           "request": {
             "method": "GET",
