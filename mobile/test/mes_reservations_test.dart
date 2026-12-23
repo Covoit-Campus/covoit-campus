@@ -312,7 +312,9 @@ void main() {
     await afficher(tester, [() async => page([])]);
 
     expect(find.text("Vous n'avez aucune réservation."), findsOneWidget);
-    expect(find.text('À venir'), findsNothing);
+    // memes boutons que l'onglet Conducteur, meme sans reservation
+    expect(find.text('À venir'), findsOneWidget);
+    expect(find.text('Passés'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Rechercher un trajet'));
     await tester.pumpAndSettle();
