@@ -45,4 +45,12 @@ class TrajetPolicy
     {
         return $trajet->estConducteur($utilisateur);
     }
+
+    /**
+     * Le conducteur ne reserve pas sur son propre trajet (US16, A4).
+     */
+    public function reserver(Utilisateur $utilisateur, Trajet $trajet): bool
+    {
+        return ! $trajet->estConducteur($utilisateur);
+    }
 }
