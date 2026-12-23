@@ -70,9 +70,8 @@ void main() {
     return service;
   }
 
-  FilledButton boutonAnnuler(WidgetTester tester) => tester.widget(
-    find.widgetWithText(FilledButton, 'Annuler le trajet'),
-  );
+  FilledButton boutonAnnuler(WidgetTester tester) =>
+      tester.widget(find.widgetWithText(FilledButton, 'Annuler le trajet'));
 
   testWidgets('raison, confirmation puis Mes trajets (maquettes 38 à 40)', (
     tester,
