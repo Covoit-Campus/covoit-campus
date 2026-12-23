@@ -10,10 +10,9 @@ class AnnulerTrajetViewModel extends ChangeNotifier {
 
   /// Raisons proposées (maquette 38). La dernière ouvre un champ libre.
   static const raisons = [
-    'Voiture en panne',
-    'Imprévu personnel',
-    'Cours annulé ou déplacé',
-    'Problème de santé',
+    'Changement de plans',
+    'Problème personnel / santé',
+    'Voiture plus en état',
     autreRaison,
   ];
   static const autreRaison = 'Autre raison';

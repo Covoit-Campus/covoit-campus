@@ -413,7 +413,12 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
                 TrajetService(context.read<ApiClient>()),
                 int.tryParse(state.pathParameters['id']!) ?? 0,
               ),
-              child: const AnnulerTrajetScreen(),
+              // resume du trajet passe par le detail (absent : pas de resume)
+              child: AnnulerTrajetScreen(
+                trajet: state.extra is TrajetDetail
+                    ? state.extra! as TrajetDetail
+                    : null,
+              ),
             ),
           ),
           aVenir(AppRoutes.reserver, 'Réserver ce trajet', 'Sprint 3'),

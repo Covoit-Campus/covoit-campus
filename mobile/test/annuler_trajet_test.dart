@@ -55,7 +55,7 @@ void main() {
               path: 'annuler',
               builder: (context, state) => ChangeNotifierProvider(
                 create: (context) => AnnulerTrajetViewModel(service, 1),
-                child: const AnnulerTrajetScreen(),
+                child: AnnulerTrajetScreen(trajet: trajetDemo()),
               ),
             ),
           ],
@@ -70,52 +70,49 @@ void main() {
     return service;
   }
 
-  FilledButton boutonAnnuler(WidgetTester tester) =>
-      tester.widget(find.widgetWithText(FilledButton, 'Annuler le trajet'));
+  final confirmer = find.widgetWithText(FilledButton, "Confirmer l'annulation");
 
-  testWidgets('raison, confirmation puis Mes trajets (maquettes 38 à 40)', (
+  FilledButton bouton(WidgetTester tester) => tester.widget(confirmer);
+
+  testWidgets('avertissement, résumé et motifs (maquette 38)', (tester) async {
+    await afficher(tester);
+
+    expect(find.text('Annuler mon trajet'), findsOneWidget);
+    expect(find.textContaining('Cette action est définitive'), findsOneWidget);
+    expect(find.text('RÉSUMÉ DU TRAJET'), findsOneWidget);
+    expect(find.text('Bidart'), findsOneWidget);
+    expect(find.text('Campus Montaury'), findsOneWidget);
+    for (final raison in AnnulerTrajetViewModel.raisons) {
+      expect(find.text(raison), findsOneWidget);
+    }
+    expect(
+      find.textContaining('passagers seront automatiquement informés'),
+      findsOneWidget,
+    );
+    // pas de motif : bouton desactive
+    expect(bouton(tester).onPressed, isNull);
+  });
+
+  testWidgets('motif puis confirmation : Mes trajets (maquettes 39 et 40)', (
     tester,
   ) async {
     final service = await afficher(tester);
 
-    // pas de raison : bouton desactive
-    expect(boutonAnnuler(tester).onPressed, isNull);
-
-    await tester.tap(find.text('Voiture en panne'));
+    await tester.tap(find.text('Voiture plus en état'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Annuler le trajet'));
+    await tester.tap(confirmer);
     await tester.pumpAndSettle();
 
-    expect(find.text('Annuler ce trajet ?'), findsOneWidget);
-    expect(find.textContaining('Raison : Voiture en panne'), findsOneWidget);
-
-    await tester.tap(find.text('Oui, annuler'));
-    await tester.pumpAndSettle();
-
-    expect(service.annulations, [(1, 'Voiture en panne')]);
+    expect(service.annulations, [(1, 'Voiture plus en état')]);
     expect(find.text('mes trajets 1'), findsOneWidget);
   });
 
-  testWidgets('renoncer dans la confirmation ne change rien (A1)', (
-    tester,
-  ) async {
+  testWidgets('revenir en arrière ne change rien (A1)', (tester) async {
     final service = await afficher(tester);
 
-    await tester.tap(find.text('Imprévu personnel'));
+    await tester.tap(find.text('Changement de plans'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Annuler le trajet'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Non'));
-    await tester.pumpAndSettle();
-
-    expect(service.annulations, isEmpty);
-    expect(find.text('Pourquoi annulez-vous ce trajet ?'), findsOneWidget);
-  });
-
-  testWidgets('« Garder mon trajet » revient au détail (A1)', (tester) async {
-    final service = await afficher(tester);
-
-    await tester.tap(find.text('Garder mon trajet'));
+    await tester.pageBack();
     await tester.pumpAndSettle();
 
     expect(service.annulations, isEmpty);
@@ -127,19 +124,17 @@ void main() {
 
     await tester.tap(find.text('Autre raison'));
     await tester.pump();
-    expect(boutonAnnuler(tester).onPressed, isNull);
+    expect(bouton(tester).onPressed, isNull);
 
     await tester.enterText(find.byType(TextField), '  Grève des bus  ');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Annuler le trajet'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Oui, annuler'));
+    await tester.tap(confirmer);
     await tester.pumpAndSettle();
 
     expect(service.annulations, [(1, 'Grève des bus')]);
   });
 
-  testWidgets('trajet déjà parti (409) : message, on reste sur l\'écran', (
+  testWidgets("trajet déjà parti (409) : message, on reste sur l'écran", (
     tester,
   ) async {
     final service = await afficher(
@@ -150,11 +145,9 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Voiture en panne'));
+    await tester.tap(find.text('Problème personnel / santé'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Annuler le trajet'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Oui, annuler'));
+    await tester.tap(confirmer);
     await tester.pumpAndSettle();
 
     expect(service.annulations, hasLength(1));
@@ -162,6 +155,6 @@ void main() {
       find.text('Ce trajet est déjà parti, il ne peut plus être annulé.'),
       findsOneWidget,
     );
-    expect(find.text('Pourquoi annulez-vous ce trajet ?'), findsOneWidget);
+    expect(find.text('Annuler mon trajet'), findsOneWidget);
   });
 }
