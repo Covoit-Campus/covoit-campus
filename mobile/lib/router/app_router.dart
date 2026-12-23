@@ -8,6 +8,7 @@ import '../models/trajet_detail.dart';
 import '../models/utilisateur.dart';
 import '../models/mon_trajet.dart';
 import '../screens/a_venir_screen.dart';
+import '../screens/annuler_trajet_screen.dart';
 import '../screens/admin/admin_accueil_screen.dart';
 import '../screens/admin/admin_etablissement_accueil_screen.dart';
 import '../screens/ajouter_vehicule_screen.dart';
@@ -39,6 +40,7 @@ import '../services/reservation_service.dart';
 import '../services/trajet_service.dart';
 import '../services/vehicule_service.dart';
 import '../view_models/ajouter_vehicule_view_model.dart';
+import '../view_models/annuler_trajet_view_model.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/detail_trajet_view_model.dart';
 import '../view_models/itineraire_trajet_view_model.dart';
@@ -70,6 +72,10 @@ abstract final class AppRoutes {
   /// rechargée et un message confirme la publication.
   static String trajetsApresPublication(int idTrajet) =>
       '$trajets?publie=$idTrajet';
+
+  /// Mes trajets juste après une annulation (TS30, maquettes 39 et 40).
+  static String trajetsApresAnnulation(int idTrajet) =>
+      '$trajets?annule=$idTrajet';
 
   /// Détail d'un trajet (US15, TS34), ouvert depuis « Mes trajets ».
   static const trajet = '/trajets/:id';
@@ -264,6 +270,9 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
                   vientDePublier: state.uri.queryParameters.containsKey(
                     'publie',
                   ),
+                  vientDAnnuler: state.uri.queryParameters.containsKey(
+                    'annule',
+                  ),
                 ),
               ),
             ),
@@ -396,7 +405,17 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
               child: const ModifierTrajetScreen(),
             ),
           ),
-          aVenir(AppRoutes.annulerTrajet, 'Annuler le trajet', 'TS30'),
+          // raison puis confirmation (TS30, maquette 38)
+          GoRoute(
+            path: AppRoutes.annulerTrajet,
+            builder: (context, state) => ChangeNotifierProvider(
+              create: (context) => AnnulerTrajetViewModel(
+                TrajetService(context.read<ApiClient>()),
+                int.tryParse(state.pathParameters['id']!) ?? 0,
+              ),
+              child: const AnnulerTrajetScreen(),
+            ),
+          ),
           aVenir(AppRoutes.reserver, 'Réserver ce trajet', 'Sprint 3'),
           aVenir(AppRoutes.demandes, 'Demandes de réservation', 'Sprint 3'),
         ],

@@ -57,6 +57,19 @@ class TrajetService {
     return TrajetDetail.fromJson(body['data'] as Map<String, dynamic>);
   }
 
+  /// POST /v1/trajets/{id}/annulation (TS29) : le conducteur annule son trajet
+  /// avec une raison. Lève une [ApiException] 409 si le trajet est déjà
+  /// annulé, terminé ou parti.
+  Future<TrajetDetail> annuler(int id, String motif) async {
+    final body =
+        await _client.post(
+              '/v1/trajets/$id/annulation',
+              body: {'motif': motif},
+            )
+            as Map<String, dynamic>;
+    return TrajetDetail.fromJson(body['data'] as Map<String, dynamic>);
+  }
+
   /// GET /v1/trajets/{id}/passagers (TS37) : passagers acceptés, conducteur
   /// seulement (403 sinon).
   Future<List<Passager>> fetchPassagers(int idTrajet) async {
