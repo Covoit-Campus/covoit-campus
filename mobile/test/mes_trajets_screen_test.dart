@@ -203,6 +203,8 @@ void main() {
     ]);
 
     expect(find.text("Vous n'avez publié aucun trajet."), findsOneWidget);
+    expect(find.text('À venir'), findsOneWidget);
+    expect(find.text('Passés'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Publier un trajet'));
     await tester.pumpAndSettle();
