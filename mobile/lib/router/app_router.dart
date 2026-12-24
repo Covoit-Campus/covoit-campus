@@ -28,6 +28,7 @@ import '../screens/parametres_screen.dart';
 import '../screens/profil_screen.dart';
 import '../screens/publier_trajet_screen.dart';
 import '../screens/recherche_trajets_screen.dart';
+import '../screens/reserver_trajet_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/supprimer_compte_screen.dart';
 import '../screens/vehicule_screen.dart';
@@ -52,6 +53,7 @@ import '../view_models/modifier_trajet_view_model.dart';
 import '../view_models/onboarding_view_model.dart';
 import '../view_models/profil_view_model.dart';
 import '../view_models/publier_trajet_view_model.dart';
+import '../view_models/reserver_trajet_view_model.dart';
 import '../view_models/vehicule_view_model.dart';
 
 /// Chemins de l'application.
@@ -76,6 +78,11 @@ abstract final class AppRoutes {
   static String trajetsApresAnnulation(int idTrajet) =>
       '$trajets?annule=$idTrajet';
 
+  /// Mes trajets juste après une demande de réservation (TS42) : onglet
+  /// « Passager ».
+  static String trajetsApresReservation(int idReservation) =>
+      '$trajets?reserve=$idReservation';
+
   /// Détail d'un trajet (US15, TS34), ouvert depuis « Mes trajets ».
   static const trajet = '/trajets/:id';
   static String trajetDe(int id) => '/trajets/$id';
@@ -91,7 +98,7 @@ abstract final class AppRoutes {
   static String modifierTrajetDe(int id) => '/trajets/$id/$modifierTrajet';
   static const annulerTrajet = 'annuler'; // TS30
   static String annulerTrajetDe(int id) => '/trajets/$id/$annulerTrajet';
-  static const reserver = 'reserver'; // Sprint 3
+  static const reserver = 'reserver'; // TS42
   static String reserverDe(int id) => '/trajets/$id/$reserver';
   static const demandes = 'demandes'; // Sprint 3
   static String demandesDe(int id) => '/trajets/$id/$demandes';
@@ -174,6 +181,9 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
 
   StatefulShellBranch onglet(GoRoute route, [GoRoute? autre]) =>
       StatefulShellBranch(routes: [route, ?autre]);
+
+  // change a chaque demande de reservation envoyee (TS42)
+  final nouvelleDemande = ValueNotifier(0);
 
   return GoRouter(
     initialLocation: AppRoutes.home,
@@ -262,6 +272,7 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
                   ChangeNotifierProvider(
                     create: (context) => MesReservationsViewModel(
                       ReservationService(context.read<ApiClient>()),
+                      nouvelleDemande: nouvelleDemande,
                     )..charger(),
                   ),
                 ],
@@ -271,6 +282,9 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
                   ),
                   vientDAnnuler: state.uri.queryParameters.containsKey(
                     'annule',
+                  ),
+                  vientDeReserver: state.uri.queryParameters.containsKey(
+                    'reserve',
                   ),
                 ),
               ),
@@ -420,7 +434,26 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
               ),
             ),
           ),
-          aVenir(AppRoutes.reserver, 'Réserver ce trajet', 'Sprint 3'),
+          // Demande de réservation (TS42). Le trajet est passé par « extra »
+          // depuis le détail ; sans lui, retour au détail.
+          GoRoute(
+            path: AppRoutes.reserver,
+            redirect: (context, state) => state.extra is TrajetDetail
+                ? null
+                : '/trajets/${state.pathParameters['id']}',
+            builder: (context, state) => ChangeNotifierProvider(
+              create: (context) {
+                final client = context.read<ApiClient>();
+                return ReserverTrajetViewModel(
+                  ReservationService(client),
+                  TrajetService(client),
+                  state.extra! as TrajetDetail,
+                  onReserve: () => nouvelleDemande.value++,
+                );
+              },
+              child: const ReserverTrajetScreen(),
+            ),
+          ),
           aVenir(AppRoutes.demandes, 'Demandes de réservation', 'Sprint 3'),
         ],
       ),

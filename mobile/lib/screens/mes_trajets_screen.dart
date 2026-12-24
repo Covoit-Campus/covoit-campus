@@ -19,6 +19,7 @@ class MesTrajetsScreen extends StatefulWidget {
     super.key,
     this.vientDePublier = false,
     this.vientDAnnuler = false,
+    this.vientDeReserver = false,
   });
 
   /// Vrai juste après la publication d'un trajet (TS24, maquette 32).
@@ -26,6 +27,10 @@ class MesTrajetsScreen extends StatefulWidget {
 
   /// Vrai juste après l'annulation d'un trajet (TS30, maquettes 39 et 40).
   final bool vientDAnnuler;
+
+  /// Vrai juste après une demande de réservation (TS42) : l'onglet
+  /// « Passager » s'ouvre en premier.
+  final bool vientDeReserver;
 
   @override
   State<MesTrajetsScreen> createState() => _MesTrajetsScreenState();
@@ -51,6 +56,7 @@ class _MesTrajetsScreenState extends State<MesTrajetsScreen> {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 2,
+      initialIndex: widget.vientDeReserver ? 1 : 0,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Mes trajets'),
