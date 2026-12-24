@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Http\Requests\CalculerItineraireRequest;
+use App\Mail\MailNotification;
+use App\Models\Notification;
 use App\Models\Trajet;
 use App\Models\Utilisateur;
 use App\Models\Voiture;
@@ -11,6 +13,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -27,6 +30,7 @@ class TrajetPublicationTest extends TestCase
     {
         parent::setUp();
         Carbon::setTestNow('2026-12-16 10:00:00');
+        Mail::fake();
 
         $this->conducteur = Utilisateur::factory()->create();
         Voiture::factory()->create([
@@ -260,6 +264,46 @@ class TrajetPublicationTest extends TestCase
             ->assertJsonPath('errors.itineraire.0', 'Aucun itinéraire routier ne relie ces points.');
 
         $this->assertSame(0, Trajet::count());
+    }
+
+    public function test_le_conducteur_recoit_une_notification_et_un_e_mail(): void
+    {
+        Sanctum::actingAs($this->conducteur);
+
+        $this->postJson('/api/v1/trajets', $this->trajet())->assertCreated();
+
+        // depart a 07:45 utc, 08:45 a Paris ; ni adresse ni plaque dans le texte
+        $contenu = 'Votre trajet Bayonne - Anglet du 18/12 à 08:45 est publié.';
+        $this->assertSame(1, Notification::count());
+        $this->assertDatabaseHas('notification', [
+            'id_utilisateur' => $this->conducteur->id_utilisateur,
+            'titre' => 'Trajet publié',
+            'contenu' => $contenu,
+            'estEmail_notification' => true,
+        ]);
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(MailNotification::class, fn (MailNotification $mail) => $mail->hasTo($this->conducteur->email_universitaire)
+            && $mail->titre === 'Trajet publié'
+            && $mail->contenu === $contenu);
+    }
+
+    public function test_rien_n_est_envoye_si_la_publication_est_refusee(): void
+    {
+        Sanctum::actingAs($this->conducteur);
+
+        // 422 champ invalide, puis 503 osrm en panne
+        $this->postJson('/api/v1/trajets', $this->trajet(['date_heure_depart' => '2026-12-16 09:59:00']))->assertUnprocessable();
+        $this->osrm = 'panne';
+        $this->postJson('/api/v1/trajets', $this->trajet())->assertStatus(503);
+        $this->assertSame(0, Notification::count());
+        Mail::assertNothingQueued();
+
+        // 409 : creneau deja pris, seul le premier trajet est confirme
+        $this->osrm = 'ok';
+        $this->postJson('/api/v1/trajets', $this->trajet())->assertCreated();
+        $this->postJson('/api/v1/trajets', $this->trajet())->assertConflict();
+        $this->assertSame(1, Notification::count());
+        Mail::assertQueuedCount(1);
     }
 
     public function test_sans_jeton_renvoie_401(): void
