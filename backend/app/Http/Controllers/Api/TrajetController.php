@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AnnulerTrajetRequest;
 use App\Http\Requests\ModifierTrajetRequest;
 use App\Http\Requests\PublierTrajetRequest;
 use App\Http\Requests\RechercherTrajetsRequest;
@@ -11,6 +12,7 @@ use App\Http\Resources\TrajetResource;
 use App\Models\Reservation;
 use App\Models\Trajet;
 use App\Models\Utilisateur;
+use App\Services\AnnulationTrajet;
 use App\Services\ModificationTrajet;
 use App\Services\PublicationTrajet;
 use Illuminate\Database\Eloquent\Builder;
@@ -176,6 +178,23 @@ class TrajetController extends Controller
     public function update(ModifierTrajetRequest $request, Trajet $trajet, ModificationTrajet $modification): TrajetResource
     {
         return $this->detailPourConducteur($modification->modifier($trajet, $request->validated()));
+    }
+
+    /**
+     * Annuler son trajet.
+     *
+     * Le conducteur annule son trajet avec une raison (scenario 3.5.11, US11). Le trajet passe
+     * « annule », une ligne est ajoutee dans la table annulation et les reservations en attente ou
+     * acceptees passent « annulee ». Le trajet ne sort plus dans la recherche.
+     *
+     * @param  Trajet  $trajet  identifiant du trajet
+     * @return TrajetResource 200 avec le trajet annule (meme format que le detail), 401 sans jeton valide,
+     *                        403 pour un autre membre, 404 trajet inconnu, 409 trajet deja annule,
+     *                        termine ou deja parti, 422 raison manquante
+     */
+    public function annuler(AnnulerTrajetRequest $request, Trajet $trajet, AnnulationTrajet $annulation): TrajetResource
+    {
+        return $this->detailPourConducteur($annulation->annuler($trajet, (string) $request->validated('motif')));
     }
 
     /**
