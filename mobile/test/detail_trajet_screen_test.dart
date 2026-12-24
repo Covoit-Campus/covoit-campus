@@ -1,3 +1,4 @@
+import 'package:covoit_campus/models/ma_reservation.dart';
 import 'package:covoit_campus/models/passager.dart';
 import 'package:covoit_campus/models/trajet_detail.dart';
 import 'package:covoit_campus/screens/detail_trajet_screen.dart';
@@ -103,11 +104,43 @@ const sophieEtHugo = [
   ),
 ];
 
+/// Réservation de Sophie sur le trajet 1, au point de rendez-vous 1.
+MaReservation reservationDemo({
+  String statut = MaReservation.statutAcceptee,
+  bool auDepart = false,
+}) => MaReservation(
+  idReservation: 7,
+  statut: statut,
+  nbPlaces: 2,
+  aVenir: true,
+  lieuMontee: auDepart
+      ? const LieuMontee(
+          auDepart: true,
+          adresse: '1 place de la Mairie, 64210 Bidart',
+        )
+      : LieuMontee(
+          auDepart: false,
+          adresse: 'Rond-point de la Négresse, 64200 Biarritz',
+          heure: DateTime(2026, 12, 17, 8, 22),
+        ),
+  trajet: TrajetReserve(
+    idTrajet: 1,
+    dateHeureDepart: DateTime(2026, 12, 17, 8, 15),
+    dateHeureArrivee: DateTime(2026, 12, 17, 8, 35),
+    villeDepart: 'Bidart',
+    villeArrivee: 'Anglet',
+    campusArrivee: 'Montaury',
+    statut: TrajetDetail.statutPublie,
+    prenomConducteur: 'Lucas',
+  ),
+);
+
 void main() {
   Future<FauxTrajetService> afficher(
     WidgetTester tester,
     List<Future<TrajetDetail> Function()> reponses, {
     List<Future<List<Passager>> Function()> passagers = const [],
+    MaReservation? reservation,
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
@@ -132,7 +165,10 @@ void main() {
               int.parse(state.pathParameters['id']!),
             )..charger(),
             // pas de telechargement de tuiles pendant les tests
-            child: const DetailTrajetScreen(avecFondDeCarte: false),
+            child: DetailTrajetScreen(
+              avecFondDeCarte: false,
+              reservation: reservation,
+            ),
           ),
           routes: [
             for (final path in [
@@ -145,6 +181,11 @@ void main() {
             ])
               sousRoute(path),
           ],
+        ),
+        GoRoute(
+          path: '/reservations/:id/annuler',
+          builder: (context, state) =>
+              Text('annuler reservation ${state.pathParameters['id']}'),
         ),
         GoRoute(
           path: '/vehicules/:plaque',
@@ -456,5 +497,76 @@ void main() {
     expect(distanceEtDuree(trajetDemo()), '14 km • 20 min');
     expect(distanceEtDuree(trajetDemo(), dureeDabord: true), '20 min • 14 km');
     expect(dateLongue(DateTime(2026, 12, 19, 8)), 'Samedi 19 décembre');
+  });
+
+  group('vu par le passager depuis Mes réservations (US17)', () {
+    testWidgets('même écran, avec sa réservation et où il monte', (
+      tester,
+    ) async {
+      final service = await afficher(tester, [
+        () async => trajetDemo(),
+      ], reservation: reservationDemo());
+
+      expect(service.idsDemandes, [1]);
+      expect(find.text('Ma réservation'), findsOneWidget);
+      expect(find.text('Acceptée'), findsOneWidget);
+      expect(find.text('08:22 • Point de rendez-vous 1'), findsOneWidget);
+      expect(find.text('Vous montez ici'), findsOneWidget);
+      // la phrase pour choisir son point ne sert plus
+      expect(find.textContaining('vous le choisirez'), findsNothing);
+      expect(find.text('Lucas M.'), findsOneWidget);
+      await tester.ensureVisible(find.text('2 places réservées'));
+      expect(find.text('Votre réservation'), findsOneWidget);
+      expect(find.text('Places disponibles'), findsNothing);
+      expect(find.text('Réserver ce trajet'), findsNothing);
+    });
+
+    testWidgets('« Annuler ma réservation » ouvre l\'annulation (A2)', (
+      tester,
+    ) async {
+      await afficher(tester, [
+        () async => trajetDemo(),
+      ], reservation: reservationDemo());
+
+      await tester.tap(find.text('Annuler ma réservation'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('annuler reservation 7'), findsOneWidget);
+    });
+
+    testWidgets('demande en attente : bandeau, montée au départ', (
+      tester,
+    ) async {
+      await afficher(
+        tester,
+        [() async => trajetDemo(placesLibres: 0)],
+        reservation: reservationDemo(
+          statut: MaReservation.statutEnAttente,
+          auDepart: true,
+        ),
+      );
+
+      expect(find.text('En attente'), findsOneWidget);
+      expect(
+        find.text("Demande envoyée : le conducteur doit encore l'accepter."),
+        findsOneWidget,
+      );
+      // pas le bandeau « complet », qui ne le concerne pas
+      expect(find.textContaining('complet'), findsNothing);
+      expect(find.text('Vous montez ici'), findsOneWidget);
+      expect(find.text('Annuler ma réservation'), findsOneWidget);
+    });
+
+    testWidgets('demande refusée : bandeau et pas d\'annulation', (
+      tester,
+    ) async {
+      await afficher(tester, [
+        () async => trajetDemo(),
+      ], reservation: reservationDemo(statut: MaReservation.statutRefusee));
+
+      expect(find.textContaining('a refusé votre demande'), findsOneWidget);
+      expect(find.text('Annuler ma réservation'), findsNothing);
+      expect(find.text('Réserver ce trajet'), findsNothing);
+    });
   });
 }

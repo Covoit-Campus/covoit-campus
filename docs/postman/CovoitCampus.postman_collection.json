@@ -915,6 +915,38 @@
           }
         },
         {
+          "name": "Annuler un trajet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motif\": \"Voiture en panne\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/trajets/{{id_trajet}}/annulation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "trajets",
+                "{{id_trajet}}",
+                "annulation"
+              ]
+            },
+            "description": "Le conducteur annule son trajet avec une raison (motif obligatoire, 500 caracteres max). Le trajet passe annule, une ligne est ajoutee dans la table annulation et les reservations en attente ou acceptees passent annulee (les refusees ne changent pas). Le trajet ne sort plus dans la recherche. 200 avec le trajet (meme format que le detail), 401 sans jeton, 403 pour un autre membre, 404 trajet inconnu, 409 trajet deja annule, termine ou deja parti, 422 sans raison."
+          }
+        },
+        {
           "name": "Modifier un trajet : date passée (422)",
           "request": {
             "method": "PATCH",
