@@ -216,7 +216,7 @@ class ReservationDemandeTest extends TestCase
         $parti = Trajet::factory()->create(['date_heure_depart' => now()]);
 
         $this->demander(trajet: $annule)->assertConflict()->assertJsonPath('message', DemandeReservation::MESSAGE_ANNULE);
-        $this->demander(trajet: $termine)->assertConflict()->assertJsonPath('message', DemandeReservation::MESSAGE_PARTI);
+        $this->demander(trajet: $termine)->assertConflict()->assertJsonPath('message', DemandeReservation::MESSAGE_TERMINE);
         $this->demander(trajet: $parti)->assertConflict()->assertJsonPath('message', DemandeReservation::MESSAGE_PARTI);
 
         $this->assertRienEnregistre();

@@ -19,6 +19,8 @@ class DemandeReservation
 {
     const MESSAGE_ANNULE = 'Ce trajet est annulé, il ne peut plus être réservé.';
 
+    const MESSAGE_TERMINE = 'Ce trajet est terminé, il ne peut plus être réservé.';
+
     const MESSAGE_PARTI = 'Ce trajet est déjà parti, il ne peut plus être réservé.';
 
     const MESSAGE_DEJA_DEMANDE = 'Vous avez déjà une demande en cours sur ce trajet.';
@@ -33,7 +35,10 @@ class DemandeReservation
         if ($trajet->statut_trajet === Trajet::STATUT_ANNULE) {
             abort(409, self::MESSAGE_ANNULE);
         }
-        if ($trajet->statut_trajet !== Trajet::STATUT_PUBLIE || $trajet->date_heure_depart->lessThanOrEqualTo(now())) {
+        if ($trajet->statut_trajet === Trajet::STATUT_TERMINE) {
+            abort(409, self::MESSAGE_TERMINE);
+        }
+        if ($trajet->date_heure_depart->lessThanOrEqualTo(now())) {
             abort(409, self::MESSAGE_PARTI);
         }
     }
