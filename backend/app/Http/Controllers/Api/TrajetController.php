@@ -143,6 +143,7 @@ class TrajetController extends Controller
      * Le conducteur connecte publie un trajet avec un de ses vehicules (scenario 3.5.8, US08).
      * La distance, la duree, l'heure d'arrivee et l'heure de passage a chaque point de rendez-vous
      * sont calculees par OSRM (TS22). Le conducteur envoye par l'appli est ignore.
+     * Le conducteur recoit une notification et un e-mail de confirmation.
      *
      * @return JsonResponse 201 avec le trajet publie, 401 sans jeton valide, 403 compte suspendu,
      *                      409 creneau deja pris ou 4 trajets deja publies ce jour-la (A5),

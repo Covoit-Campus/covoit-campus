@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Trajet;
 use App\Models\Utilisateur;
+use App\Notifications\TrajetPublie;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Les champs sont deja verifies par PublierTrajetRequest (A1, A2, vehicule, places).
  * Ici : les regles qui dependent des autres trajets du conducteur (A5), le calcul de
- * l'itineraire avec OSRM (E1) et l'enregistrement du trajet avec ses points de rendez-vous.
+ * l'itineraire avec OSRM (E1), l'enregistrement du trajet avec ses points de rendez-vous
+ * et la confirmation au conducteur (notification et e-mail).
  */
 class PublicationTrajet
 {
@@ -93,6 +95,9 @@ class PublicationTrajet
                     'heure_passage' => Carbon::parse((string) $itineraire['points_rendez_vous'][$i]['heure_passage']),
                 ]);
             }
+
+            // e-mail et push partent apres la transaction, jamais pour une publication annulee
+            $conducteur->notify(new TrajetPublie($trajet));
 
             return $trajet;
         });
