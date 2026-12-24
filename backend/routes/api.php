@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\MesTrajetsController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PassagersTrajetController;
 use App\Http\Controllers\Api\ProfilController;
+use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\TrajetController;
 use App\Http\Controllers\Api\VoitureController;
 use Illuminate\Http\Request;
@@ -63,8 +64,12 @@ Route::prefix('v1')->group(function () {
         Route::get('/trajets/{trajet}', [TrajetController::class, 'show'])->whereNumber('trajet');
         // modification par le conducteur seulement (TS27)
         Route::patch('/trajets/{trajet}', [TrajetController::class, 'update'])->whereNumber('trajet');
+        // annulation par le conducteur avec une raison (TS29)
+        Route::post('/trajets/{trajet}/annulation', [TrajetController::class, 'annuler'])->whereNumber('trajet');
         // passagers acceptes d'un trajet, pour son conducteur seulement (TS37)
         Route::get('/trajets/{trajet}/passagers', PassagersTrajetController::class)->whereNumber('trajet');
+        // demande de reservation d'un passager (TS41)
+        Route::post('/trajets/{trajet}/reservations', [ReservationController::class, 'store'])->whereNumber('trajet');
         // itineraire d'un trajet pour la carte, trace calcule une seule fois (TS35)
         Route::get('/trajets/{trajet}/itineraire', ItineraireTrajetController::class)->whereNumber('trajet');
         // apercu d'itineraire sans enregistrement (TS22)
