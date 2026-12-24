@@ -408,7 +408,8 @@ class _BoutonsDuBas extends StatelessWidget {
           !trajet.estConducteur &&
           reservation == null)
         FilledButton(
-          onPressed: () => context.push(AppRoutes.reserverDe(id)),
+          onPressed: () =>
+              context.push(AppRoutes.reserverDe(id), extra: trajet),
           child: const Text('Réserver ce trajet'),
         ),
     ];
