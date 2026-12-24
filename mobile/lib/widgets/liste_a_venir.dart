@@ -57,7 +57,8 @@ class ListeAVenir<T> extends StatelessWidget {
           ),
         ),
       ),
-      EtatListe.succes when vm.aucun => aucun,
+      // boutons toujours affiches : meme ecran pour les deux onglets, meme
+      // quand la liste est vide (A1)
       EtatListe.succes => Column(
         children: [
           Padding(
@@ -67,7 +68,7 @@ class ListeAVenir<T> extends StatelessWidget {
               onChoisir: vm.afficherPasses,
             ),
           ),
-          Expanded(child: _liste(context)),
+          Expanded(child: vm.aucun ? aucun : _liste(context)),
         ],
       ),
     };

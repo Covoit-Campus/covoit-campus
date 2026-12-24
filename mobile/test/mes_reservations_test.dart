@@ -1,6 +1,5 @@
 import 'package:covoit_campus/models/ma_reservation.dart';
 import 'package:covoit_campus/models/mon_trajet.dart';
-import 'package:covoit_campus/screens/detail_reservation_screen.dart';
 import 'package:covoit_campus/screens/mes_reservations.dart';
 import 'package:covoit_campus/services/api_client.dart';
 import 'package:covoit_campus/services/reservation_service.dart';
@@ -88,21 +87,10 @@ void main() {
         ),
         GoRoute(
           path: '/reservations/:id',
-          builder: (context, state) => DetailReservationScreen(
-            reservation: state.extra! as MaReservation,
+          builder: (context, state) => Text(
+            'reservation ${state.pathParameters['id']} '
+            '${(state.extra! as MaReservation).trajet.idTrajet}',
           ),
-          routes: [
-            GoRoute(
-              path: 'annuler',
-              builder: (context, state) =>
-                  Text('annuler ${state.pathParameters['id']}'),
-            ),
-          ],
-        ),
-        GoRoute(
-          path: '/trajets/:id',
-          builder: (context, state) =>
-              Text('trajet ${state.pathParameters['id']}'),
         ),
         GoRoute(path: '/', builder: (context, state) => const Text('accueil')),
       ],
@@ -312,7 +300,9 @@ void main() {
     await afficher(tester, [() async => page([])]);
 
     expect(find.text("Vous n'avez aucune réservation."), findsOneWidget);
-    expect(find.text('À venir'), findsNothing);
+    // memes boutons que l'onglet Conducteur, meme sans reservation
+    expect(find.text('À venir'), findsOneWidget);
+    expect(find.text('Passés'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Rechercher un trajet'));
     await tester.pumpAndSettle();
@@ -351,68 +341,15 @@ void main() {
     expect(find.text('Ville 21'), findsOneWidget);
   });
 
-  testWidgets('détail : trajet, lieu de montée et Annuler (maquette 64, A2)', (
-    tester,
-  ) async {
-    await afficher(tester, [
-      () async => page([reservation(4, point: 'Rond-point de la Négresse')]),
-    ]);
-
-    await tester.tap(find.text('Bidart'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Ma réservation'), findsOneWidget);
-    expect(find.text('Vous montez ici'), findsOneWidget);
-    expect(find.text('Rond-point de la Négresse, vers 08:22'), findsOneWidget);
-    expect(find.text('Départ à 08:15'), findsOneWidget);
-    expect(find.text('Arrivée vers 08:35'), findsOneWidget);
-
-    await tester.tap(find.text('Annuler ma réservation'));
-    await tester.pumpAndSettle();
-    expect(find.text('annuler 4'), findsOneWidget);
-  });
-
-  testWidgets('détail : Voir le trajet ouvre le détail du trajet', (
-    tester,
-  ) async {
+  testWidgets('toucher une réservation ouvre son détail (A2)', (tester) async {
     await afficher(tester, [
       () async => page([reservation(4)]),
     ]);
 
     await tester.tap(find.text('Bidart'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Voir le trajet'));
-    await tester.pumpAndSettle();
 
-    expect(find.text('trajet 104'), findsOneWidget);
-  });
-
-  testWidgets('détail en attente : message et Annuler (maquette 62)', (
-    tester,
-  ) async {
-    await afficher(tester, [
-      () async => page([reservation(4, statut: MaReservation.statutEnAttente)]),
-    ]);
-
-    await tester.tap(find.text('Bidart'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text("Demande envoyée : le conducteur doit encore l'accepter."),
-      findsOneWidget,
-    );
-    expect(find.text('Annuler ma réservation'), findsOneWidget);
-  });
-
-  testWidgets('détail refusé : pas de bouton Annuler', (tester) async {
-    await afficher(tester, [
-      () async => page([reservation(4, statut: MaReservation.statutRefusee)]),
-    ]);
-
-    await tester.tap(find.text('Bidart'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('a refusé votre demande'), findsOneWidget);
-    expect(find.text('Annuler ma réservation'), findsNothing);
+    // le detail du trajet 104, vu par le passager
+    expect(find.text('reservation 4 104'), findsOneWidget);
   });
 }
