@@ -13,7 +13,6 @@ import '../screens/admin/admin_accueil_screen.dart';
 import '../screens/admin/admin_etablissement_accueil_screen.dart';
 import '../screens/ajouter_vehicule_screen.dart';
 import '../screens/connexion/connexion_screen.dart';
-import '../screens/detail_reservation_screen.dart';
 import '../screens/detail_trajet_screen.dart';
 import '../screens/devenir_conducteur_screen.dart';
 import '../screens/home_screen.dart';
@@ -425,14 +424,23 @@ GoRouter createRouter(AuthViewModel auth, OnboardingViewModel onboarding) {
           aVenir(AppRoutes.demandes, 'Demandes de réservation', 'Sprint 3'),
         ],
       ),
-      // Détail d'une réservation (TS52). Sans la réservation passée par la
-      // liste (lien direct), retour à Mes trajets.
+      // Détail d'une réservation (TS52) : le détail du trajet vu par le
+      // passager. Sans la réservation passée par la liste (lien direct),
+      // retour à Mes trajets.
       GoRoute(
         path: AppRoutes.reservation,
         redirect: (context, state) =>
             state.extra is MaReservation ? null : AppRoutes.trajets,
-        builder: (context, state) =>
-            DetailReservationScreen(reservation: state.extra! as MaReservation),
+        builder: (context, state) {
+          final reservation = state.extra! as MaReservation;
+          return ChangeNotifierProvider(
+            create: (context) => DetailTrajetViewModel(
+              TrajetService(context.read<ApiClient>()),
+              reservation.trajet.idTrajet,
+            )..charger(),
+            child: DetailTrajetScreen(reservation: reservation),
+          );
+        },
         routes: [
           aVenir(
             AppRoutes.annulerReservation,
