@@ -15,10 +15,17 @@ import 'mes_reservations.dart';
 /// L'onglet « Conducteur » liste les trajets publiés par le membre.
 /// L'onglet « Passager » liste ses réservations (US17, ListeReservations).
 class MesTrajetsScreen extends StatefulWidget {
-  const MesTrajetsScreen({super.key, this.vientDePublier = false});
+  const MesTrajetsScreen({
+    super.key,
+    this.vientDePublier = false,
+    this.vientDAnnuler = false,
+  });
 
   /// Vrai juste après la publication d'un trajet (TS24, maquette 32).
   final bool vientDePublier;
+
+  /// Vrai juste après l'annulation d'un trajet (TS30, maquettes 39 et 40).
+  final bool vientDAnnuler;
 
   @override
   State<MesTrajetsScreen> createState() => _MesTrajetsScreenState();
@@ -28,11 +35,14 @@ class _MesTrajetsScreenState extends State<MesTrajetsScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.vientDePublier) {
+    final message = widget.vientDePublier
+        ? 'Votre trajet a bien été publié.'
+        : widget.vientDAnnuler
+        ? 'Votre trajet a bien été annulé. Il est dans « Passés ».'
+        : null;
+    if (message != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          AppSnackBar.succes(context, 'Votre trajet a bien été publié.');
-        }
+        if (mounted) AppSnackBar.succes(context, message);
       });
     }
   }

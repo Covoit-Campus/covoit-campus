@@ -349,7 +349,8 @@ class _BoutonsDuBas extends StatelessWidget {
           child: const Text('Modifier le trajet'),
         ),
         OutlinedButton(
-          onPressed: () => context.push(AppRoutes.annulerTrajetDe(id)),
+          onPressed: () =>
+              context.push(AppRoutes.annulerTrajetDe(id), extra: trajet),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.errorText,
             side: const BorderSide(color: AppColors.errorLight),
